@@ -6,21 +6,24 @@ name: Dati e pubblicazione
 # limite di richieste da superare, prima schermata immediata, e nessun
 # indirizzo IP di chi pesca mostrato a servizi terzi.
 #
-# Perché quattro ore. I dati sono giornalieri: fra un giro e il successivo i
-# numeri sono gli stessi, cambia solo l'ora del rilevamento. Prima erano due
-# ore, dodici giri al giorno; sei bastano, e ogni giro in meno è una
-# connessione in meno che può incagliarsi verso Open-Meteo (vedi la nota in
-# tools/aggiorna-dati.py). Il tetto di 9 ore oltre il quale il browser va in
-# rete da solo sta in assets/js/api.js (ETA_MAX), ed è ripetuto in
-# tools/genera-pagine.py (ETA_MAX_ORE) perché anche la pubblicazione scarta un
-# file vecchio invece di scrivere in pagina un indice che l'applicazione non
-# mostrerebbe più. Se cambi il cron, cambia tutti e due.
+# Perché due ore. I dati sono giornalieri: fra un giro e il successivo i
+# numeri sono gli stessi, cambia solo l'ora del rilevamento, e sei giri al
+# giorno basterebbero. Ma GitHub i giri a orario li fa partire in ritardo o li
+# salta: con il cron ogni quattro ore, fra il 14 novembre e il 14 dicembre 2026
+# ne sono partiti in media 2,1 al giorno invece di sei, con sette giorni fermi
+# a uno solo e un vuoto di 28 ore. Ne chiediamo dodici per averne almeno due.
+# Il tetto di 9 ore oltre il quale il browser va in rete da solo sta in
+# assets/js/api.js (ETA_MAX), ed è ripetuto in tools/genera-pagine.py
+# (ETA_MAX_ORE) perché anche la pubblicazione scarta un file vecchio invece di
+# scrivere in pagina un indice che l'applicazione non mostrerebbe più: ogni
+# vuoto più lungo manda i visitatori a chiedere le previsioni a Open-Meteo.
+# Se cambi il cron, ricontrolla tutti e due.
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '7 */4 * * *'      # ogni quattro ore, al minuto 7 (ora UTC)
+    - cron: '7 */2 * * *'      # ogni due ore, al minuto 7 (ora UTC)
   workflow_dispatch:            # e quando lo lanci a mano
 
 permissions:

@@ -28,8 +28,8 @@
 const API = (() => {
 
   const FILE_STATICO = 'assets/dati/previsioni.json';
-  /* Il flusso rigenera il file ogni 4 ore. Nove ore vogliono dire che due giri
-     di fila non sono arrivati: allora è meglio la rete. Un margine più stretto
+  /* Il flusso chiede di rigenerare il file ogni 2 ore, e GitHub ne fa partire
+     meno della metà. Nove ore senza un file nuovo: allora è meglio la rete. Un margine più stretto
      manderebbe in rete tutti i visitatori per un semplice ritardo della coda di
      GitHub, che è quello che vogliamo evitare. I dati sono giornalieri, quindi
      un file di nove ore contiene comunque i valori di oggi. */

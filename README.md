@@ -299,7 +299,7 @@ python3 tools/verifica-accessi.py --rete   # controprova su OpenStreetMap, con i
 
 ```
 index.html                     4 viste: Oggi · Specie · Regole · Metodo, piu' l'indice
-.github/workflows/dati.yml     riscarica le previsioni ogni 4 ore e pubblica su Pages
+.github/workflows/dati.yml     riscarica le previsioni ogni 2 ore e pubblica su Pages
 assets/dati/previsioni.json    le previsioni pronte (generate, non versionate)
 assets/og.png                  l'anteprima per chi condivide un link
 assets/css/
@@ -508,7 +508,7 @@ mobile), si prenderebbe un 429.
 Perciò le previsioni le scarica una volta sola GitHub Actions:
 
 ```
-ogni 4 ore   tools/aggiorna-dati.py  →  assets/dati/previsioni.json  (330 KB, 80 KB compressi)
+ogni 2 ore   tools/aggiorna-dati.py  →  assets/dati/previsioni.json  (330 KB, 80 KB compressi)
              il workflow ripubblica il sito con dentro il file fresco
 ```
 
@@ -536,7 +536,7 @@ che arriva mostrato comunque.
 ### Metterlo in piedi su GitHub Pages
 
 1. carica la cartella in un repo e vai su **Settings → Pages → Source: GitHub Actions**;
-2. il workflow parte al primo push, poi ogni quattro ore e quando lo lanci a mano da Actions;
+2. il workflow parte al primo push, poi ogni due ore (quando GitHub lo fa partire) e quando lo lanci a mano da Actions;
 3. se un giro fallisce, il sito resta pubblicato con le previsioni precedenti.
 
 Per un dominio tuo: punta il DNS a GitHub (record `A` verso 185.199.108–111.153 per il
