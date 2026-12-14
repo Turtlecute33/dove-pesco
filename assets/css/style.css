@@ -776,6 +776,22 @@ details.pieghe .dentro{ padding:2px 18px 18px }
 .card dt{ color:var(--ink-3); font-size:.67rem; letter-spacing:.08em; text-transform:uppercase;
   font-weight:600; padding-top:3px }
 .card dd{ margin:0; color:var(--ink-2) }
+/* Dove le schede stanno affiancate sono tutte alte uguali, e «Quando e con
+   cosa» sta sul bordo basso di ognuna. L'altezza (--alta) la misura ui.js
+   sulla scheda chiusa piu' alta. Il divieto, che va da 19 a 198 caratteri, si
+   ferma a tre righe finche' la scheda e' chiusa: aperta, si legge intero.
+   align-items:start perche' una scheda aperta cresca da sola, senza tirare
+   giu' le vicine. Sul telefono le schede sono in colonna e restano alte
+   quanto serve, con il divieto per intero. */
+@media (min-width:600px){
+  .griglia{ align-items:start; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)) }
+  .card{ display:flex; flex-direction:column; min-height:var(--alta,0) }
+  .card > dl{ margin-bottom:14px }
+  .card details.pieghe{ margin-top:auto }
+  .card .tre-righe{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3;
+    line-clamp:3; overflow:hidden }
+  .card:has(details[open]) .tre-righe{ display:block; overflow:visible }
+}
 .card .cons{ margin-top:12px; padding-top:10px; border-top:1px solid var(--linea);
   font-size:.86rem; color:var(--ink-2) }
 

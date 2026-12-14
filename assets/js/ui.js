@@ -807,7 +807,7 @@ const APP = (() => {
             <dt>misura</dt><dd>${s.misuraMin ? s.misuraMin + ' cm' : '–'}</dd>
             <dt>al giorno</dt><dd>${s.limiteGiorno === 0 ? 'pesca vietata'
               : (s.limiteGiorno ? s.limiteGiorno + (s.limiteGiorno === 1 ? ' capo' : ' capi') : '–')}</dd>
-            <dt>divieto</dt><dd>${esc(s.divietoTesto)}</dd>
+            <dt>divieto</dt><dd><span class="tre-righe">${esc(s.divietoTesto)}</span></dd>
           </dl>
           <details class="pieghe">
             <summary>Quando e con cosa</summary>
@@ -823,6 +823,31 @@ const APP = (() => {
       }).join('')}</div>`;
     }).join('');
     collegaSalti($('#specie-corpo'));
+
+    /* La sezione nasce nascosta e i caratteri arrivano dopo: l'altezza si
+       misura quando la sezione prende una larghezza, quando la cambia e
+       quando un carattere finisce di caricare. Non a ogni cambio di altezza,
+       altrimenti si rimisurerebbe a ogni fotogramma di un pieghevole che si apre. */
+    let larga = -1;
+    new ResizeObserver(v => {
+      const w = Math.round(v[0].contentRect.width);
+      if (w !== larga) { larga = w; pareggiaSpecie(); }
+    }).observe($('#specie-corpo'));
+    if (document.fonts) document.fonts.addEventListener('loadingdone', pareggiaSpecie);
+  }
+
+  /* Tutte le schede delle specie alte uguali, con «Quando e con cosa» sul
+     bordo basso. L'altezza è quella della scheda chiusa più alta: si misura,
+     perché dipende da quante righe prendono un nome o un divieto a quella
+     larghezza. Le schede aperte non contano, e crescono per conto loro.
+     Sul telefono, dove stanno in colonna, restano alte quanto serve. */
+  function pareggiaSpecie() {
+    const box = $('#specie-corpo');
+    if (!box || !box.offsetParent) return;
+    box.style.removeProperty('--alta');
+    if (!window.matchMedia('(min-width:600px)').matches) return;
+    const alte = $$('.card', box).filter(c => !$('details[open]', c)).map(c => c.offsetHeight);
+    if (alte.length) box.style.setProperty('--alta', Math.max.apply(null, alte) + 'px');
   }
 
   /* ======================================================= regole */

@@ -140,6 +140,10 @@ Le regole per chi aggiunge una sezione:
 - una pagina più alta di una decina di schermi porta in cima i salti alle sezioni
   (`salti()` nel generatore, `saltiHTML()` nell'applicazione)
 - le voci dal valore corto usano `.voci.corte`: sul telefono restano su una riga
+- nell'applicazione le schede delle specie affiancate sono tutte alte uguali, con «Quando e
+  con cosa» sul bordo basso: l'altezza la misura `pareggiaSpecie()` in `ui.js`, e il divieto
+  si ferma a tre righe finché la scheda è chiusa. Sul telefono, in colonna, restano alte
+  quanto serve
 
 ### Movimento
 
