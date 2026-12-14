@@ -37,7 +37,7 @@ SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" view
   </g>
 
   <text x="104" y="212" font-family="Georgia, 'Times New Roman', serif" font-size="34"
-        fill="{ACC}" letter-spacing="6">DOVE PESCO</text>
+        fill="{ACC}" letter-spacing="6">DOVE PESCARE</text>
 
   <text x="104" y="326" font-family="Georgia, 'Times New Roman', serif" font-size="82"
         font-weight="500" fill="{INK}">Dove pescare oggi</text>
@@ -45,7 +45,7 @@ SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" view
         font-weight="500" fill="{INK}">in Emilia-Romagna</text>
 
   <text x="104" y="492" font-family="Helvetica, Arial, sans-serif" font-size="30"
-        fill="{INK3}">222 spot, ordinati ogni mattina su portata, acqua e meteo</text>
+        fill="{INK3}">225 spot, ordinati ogni mattina su portata, acqua e meteo</text>
 </svg>"""
 
 

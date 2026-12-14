@@ -1,4 +1,4 @@
-# Dove Pesco, Emilia-Romagna
+# Dove Pescare, Emilia-Romagna
 
 **[dovepescare.com](https://dovepescare.com/)**
 

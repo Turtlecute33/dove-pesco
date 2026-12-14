@@ -296,7 +296,12 @@ def slug(t):
     return t.strip('-')
 
 
-MARCHIO = ' | Dove Pesco'
+# Il sito si chiamava «Dove Pesco», ma da novembre 2026 quel nome e' anche di
+# dovepesco.it, che per «dove pesco» esce prima: noi eravamo terzi sul nostro
+# stesso nome. Il marchio ora e' quello del dominio, dovepescare.com, dove la
+# ricerca «dove pescare» ci trova gia' in posizione 4 con un clic su tre.
+NOME_SITO = 'Dove Pescare'
+MARCHIO = ' | ' + NOME_SITO
 
 
 def taglia(t, n):
@@ -310,7 +315,7 @@ def taglia(t, n):
 def titolo(testa, n=62):
     """Il titolo con il marchio in coda, se ci sta.
 
-    taglia() su una stringa che finisce con «| Dove Pesco» taglia dentro il
+    taglia() su una stringa che finisce con «| Dove Pescare» taglia dentro il
     marchio, e nel risultato di ricerca «... | Dove…» sembra una pagina rotta.
     Il richiamo o c'e' tutto o non c'e': prima si prova con, poi senza, e solo
     all'ultimo si accorcia quello che resta.
@@ -619,7 +624,7 @@ def pagina(base, url, tit, desc, corpo, ld=None, briciole=None, indicizza=True,
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#EFE9DD">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Dove Pesco">
+<meta property="og:site_name" content="Dove Pescare">
 <meta property="og:locale" content="it_IT">
 <meta property="og:title" content="{e(tit)}">
 <meta property="og:description" content="{e(desc)}">
@@ -627,7 +632,7 @@ def pagina(base, url, tit, desc, corpo, ld=None, briciole=None, indicizza=True,
 <meta property="og:image" content="{e(base)}/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Dove Pesco: l'indice del giorno per gli spot di pesca dell'Emilia-Romagna">
+<meta property="og:image:alt" content="Dove Pescare: l'indice del giorno per gli spot di pesca dell'Emilia-Romagna">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{ICONA}">
 {CSS}
@@ -637,7 +642,7 @@ def pagina(base, url, tit, desc, corpo, ld=None, briciole=None, indicizza=True,
 <header class="top">
  <div class="col largo">
   <div class="top-in">
-    <a class="logo" href="/">{LOGO} Dove Pesco</a>
+    <a class="logo" href="/">{LOGO} Dove Pescare</a>
     <nav class="men men-link" aria-label="Sezioni">{nav}</nav>
   </div>
  </div>
@@ -656,7 +661,7 @@ def pagina(base, url, tit, desc, corpo, ld=None, briciole=None, indicizza=True,
    <div class="piede-in">
     <div class="piede-g">
       <div>
-        <span class="occhio">Dove Pesco</span>
+        <span class="occhio">Dove Pescare</span>
         <p class="mini tenue" style="margin-top:9px">{CONTA['spot']} spot in Emilia-Romagna,
           ordinati ogni mattina sui dati del giorno. Dati aperti, licenze in chiaro.</p>
         <ul>
@@ -864,7 +869,7 @@ def blocco_oggi(s, oggi, d):
     return f"""<h2>Come si presenta oggi</h2>
 <p class="mini tenue" style="margin-top:8px;max-width:66ch">Indice del
   {e(data_lunga(oggi['giorno']))}{', rilevamento delle ' + e(ora) if ora else ''}. Si ricalcola a
-  ogni pubblicazione, sei volte al giorno. Come nasce il numero è spiegato nel
+  ogni pubblicazione, più volte al giorno. Come nasce il numero è spiegato nel
   <a href="/metodo/">metodo</a>.</p>
 <div class="oggi">
   <span class="indice {e(v.get('banda') or 'medio')}"><b>{v['punteggio']}</b><s>/100</s></span>
@@ -986,7 +991,12 @@ def pagina_spot(d, s, base, accessi=None, oggi=None, hub=None):
                      'laghetti privati di pesca a pagamento. Accessi, esche e cosa sapere.'
                      if pagamento else 'accessi, fondale, esche e regole di pesca.'),
                   ['%s.' % divieti[0]['t'] if divieti else '',
-                   specie, 'Indice del giorno su portata e meteo.'])
+                   # In mare la portata non c'e': l'indice legge la temperatura
+                   # dell'acqua e l'onda misurate. Le 22 schede di mare sono
+                   # quelle che d'inverno portano piu' visite (195 clic in 28
+                   # giorni a dicembre 2026, +61%), e promettevano un dato di fiume.
+                   specie, 'Indice del giorno su mare, onda e meteo.' if s['tipo'] == 'mare'
+                   else 'Indice del giorno su portata e meteo.'])
 
     # Il comune entra nelle briciole solo dove ha una pagina propria, cioe' dove
     # ha piu' di uno spot: altrimenti la briciola porterebbe a se stessa.
@@ -1188,7 +1198,7 @@ def pagina_specie(d, sp, base, hub=None):
     dove = [s for s in d['SPOT'] if sp['id'] in (s.get('specie') or [])]
     hub = hub or {'acqua': {}, 'comune': {}}
 
-    # Il titolo si accorciava tagliando dentro «| Dove Pesco», e quattro pagine
+    # Il titolo si accorciava tagliando dentro il marchio, e quattro pagine
     # uscivano con il marchio spezzato a meta'. Il richiamo si perde tutto o non
     # si perde: mezzo marchio nel risultato di ricerca sembra un errore.
     # Chi cerca «breme pesce», «luccio italico» o «muggine» vuole sapere che
@@ -1295,7 +1305,7 @@ def pagina_specie(d, sp, base, hub=None):
                 % (slug(d['PROVINCE'][pv]), e(d['PROVINCE'][pv]), len(v),
                    righe([('/spot/%s/' % s['slug'], s['nome'],
                            '%s · %s' % (s['comune'], s['acqua'])) for s in v])))
-        dove_html = ('<h2>Dove si pesca in Emilia-Romagna</h2>'
+        dove_html = ('<h2 id="dove">Dove si pesca in Emilia-Romagna</h2>'
                      '<p class="mini tenue" style="margin-top:8px">%d spot dichiarano la presenza '
                      'di questa specie.</p>%s' % (len(dove), ''.join(blocchi)))
 
@@ -1326,6 +1336,28 @@ def pagina_specie(d, sp, base, hub=None):
                     % (hub['acqua'][a], e(a), len(v))) if a in hub['acqua']
                    else '%s <span class="tenue">(%d)</span>' % (e(a), len(v))
                    for a, v in ordinate)))
+
+    # Chi arriva da «cheppia» o «breme pesce» legge come si riconosce e se ne
+    # va: a dicembre 2026 le schede delle specie avevano 6.400 impressioni in due
+    # settimane e il 75% di uscite al primo colpo, perche' gli spot stavano in
+    # fondo, dopo sei sezioni. Una riga sotto il riconoscimento dice dove sta,
+    # con i corsi d'acqua che la dichiarano di piu', e l'elenco sale a meta' pagina.
+    vai_html = ''
+    if len(dove) == 1:
+        vai_html = ('<p class="mini" style="max-width:72ch">In Emilia-Romagna la scheda che '
+                    'dichiara questa specie è una: <a href="/spot/%s/">%s</a>.</p>'
+                    % (dove[0]['slug'], e(dove[0]['nome'])))
+    elif dove:
+        def con_link(a):
+            intero = nel(a)
+            if a not in hub['acqua']:
+                return e(intero)
+            return '%s<a href="/acqua/%s/">%s</a>' % (e(intero[:-len(a)]), hub['acqua'][a], e(a))
+        prime = [a for a, _ in ordinate[:3]]
+        vai_html = ('<p class="mini" style="max-width:72ch">In Emilia-Romagna %d spot dichiarano '
+                    'questa specie%s %s. <a href="#dove">Vedi tutti gli spot</a></p>'
+                    % (len(dove), ', soprattutto' if len(ordinate) > 3 else '',
+                       elenco([con_link(a) for a in prime])))
 
     # La curva mensile era gia' nei dati e non usciva da nessuna parte: si vedeva
     # solo il picco, in «Mesi di punta». E' l'unica cosa che qui si sappia sulla
@@ -1430,15 +1462,16 @@ def pagina_specie(d, sp, base, hub=None):
 <div class="luogo sci-tit">{e(sp['sci'])}{e(', o ' + sp['detto']) if sp.get('detto') else ''}</div>
 <div class="segni">{''.join(segni)}</div>
 {ric_html}
+{vai_html}
 {cta('/#specie', 'Apri la scheda con il disegno e i confronti')}
 <h2>Regole e biologia</h2>
 <div class="voci">{dati_html}</div>
 {mesi_html}
+{acque_html}
+{dove_html}
 {prof_html}
 {modo_html}
 {dritte_html}
-{acque_html}
-{dove_html}
 {faq_html(faq)}
 {sim_html}
 <p class="mini tenue" style="margin-top:26px;max-width:72ch">{
@@ -2237,7 +2270,7 @@ def pagina_metodo(d, base):
 {cta('/', "Vedi l'indice di oggi")}"""
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'Article',
-        'headline': "Come nasce l'indice del giorno di Dove Pesco",
+        'headline': "Come nasce l'indice del giorno di Dove Pescare",
         'description': desc, 'url': base + u, 'inLanguage': 'it',
         'isPartOf': {'@type': 'WebSite', '@id': base + '/#sito'}}]
     return u, pagina(base, u, tit, desc, corpo, ld, briciole)
@@ -2382,7 +2415,7 @@ def ritocca_indice(testo, d, base, hub=None):
 
     ld = [
         {'@context': 'https://schema.org', '@type': 'WebSite', '@id': base + '/#sito',
-         'name': 'Dove Pesco', 'alternateName': 'Dove Pesco Emilia-Romagna',
+         'name': 'Dove Pescare', 'alternateName': ['dovepescare.com', 'Dove Pesco'],
          'url': base + '/', 'inLanguage': 'it',
          'description': 'Indice giornaliero di %d spot di pesca in Emilia-Romagna, calcolato su '
                         'portata dei fiumi, temperatura stimata dell\'acqua, meteo e stagionalita\' '
@@ -2399,7 +2432,7 @@ def ritocca_indice(testo, d, base, hub=None):
          # campo mancante: senza, la scheda del dataset resta senza attribuzione
          # e vale meno. E' il sito, non una persona: qui non c'e' un nome
          # proprio da esporre.
-         'creator': {'@type': 'Organization', 'name': 'Dove Pesco', 'url': base + '/'},
+         'creator': {'@type': 'Organization', 'name': 'Dove Pescare', 'url': base + '/'},
          # due licenze, come dice il piede di ogni pagina: meteo e portata sono
          # CC BY 4.0, la cartografia e' ODbL
          'license': ['https://creativecommons.org/licenses/by/4.0/',
@@ -2421,7 +2454,7 @@ def ritocca_indice(testo, d, base, hub=None):
     n = len(d['SPOT'])
     testa = f"""<link rel="canonical" href="{base}/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Dove Pesco">
+<meta property="og:site_name" content="Dove Pescare">
 <meta property="og:locale" content="it_IT">
 <meta property="og:title" content="Dove pescare oggi in Emilia-Romagna: {n} spot">
 <meta property="og:description" content="Ogni mattina l'indice del giorno per {n} spot dell'Emilia-Romagna: portata dei fiumi, temperatura dell'acqua, meteo e stagione delle specie.">
@@ -2429,7 +2462,7 @@ def ritocca_indice(testo, d, base, hub=None):
 <meta property="og:image" content="{base}/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Dove Pesco: l'indice del giorno per gli spot di pesca dell'Emilia-Romagna">
+<meta property="og:image:alt" content="Dove Pescare: l'indice del giorno per gli spot di pesca dell'Emilia-Romagna">
 <meta name="twitter:card" content="summary_large_image">
 {tag}</head>"""
 
@@ -2578,7 +2611,7 @@ def main():
     # indicizzata, ma i link vanno seguiti, perche' sono le vie d'uscita
     with open(os.path.join(out, '404.html'), 'w', encoding='utf-8') as f:
         f.write(con_prefisso(pagina(
-            base, '/404.html', 'Pagina non trovata | Dove Pesco',
+            base, '/404.html', 'Pagina non trovata' + MARCHIO,
             'La pagina cercata non esiste. Torna all\'indice del giorno o all\'elenco '
             'degli spot.',
             '<h1>Questa pagina non c\'è</h1>'
@@ -2612,7 +2645,7 @@ def main():
         f.write('</urlset>\n')
 
     with open(os.path.join(out, 'robots.txt'), 'w', encoding='utf-8') as f:
-        f.write('# Dove Pesco: tutto aperto, niente da nascondere.\n'
+        f.write('# Dove Pescare: tutto aperto, niente da nascondere.\n'
                 'User-agent: *\nAllow: /\n\n'
                 'Sitemap: %s/sitemap.xml\n' % base)
 
