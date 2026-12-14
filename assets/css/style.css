@@ -238,6 +238,8 @@ nav.men button[aria-current]{
 @media (max-width:900px){ #risposta{ min-height:580px } }
 @media (max-width:620px){ #risposta{ min-height:620px } }
 @media (max-width:450px){ #risposta{ min-height:800px } }
+/* con una scheda aperta il riquadro tiene tutto lo schermo (vedi ui.js) */
+#risposta.alta{ min-height:100vh }
 
 .corpo-risposta{
   padding:clamp(26px,4vw,46px) clamp(22px,4vw,44px) clamp(24px,3.4vw,38px);
@@ -530,10 +532,17 @@ details.pieghe[open] > summary::after{ transform:rotate(225deg) translateY(-2px)
 details.pieghe > summary:hover{ color:var(--ink) }
 details.pieghe .dentro{ padding:2px 18px 18px }
 /* dentro una scheda i pieghevoli sono solo una riga, senza guscio */
-.bl details.pieghe,.pesce details.pieghe{ background:none; box-shadow:none; border-radius:0;
-  border-top:1px solid var(--linea) }
-.bl details.pieghe > summary,.pesce details.pieghe > summary{ padding:11px 0 }
-.bl details.pieghe .dentro,.pesce details.pieghe .dentro{ padding:0 0 12px }
+.bl details.pieghe,.pesce details.pieghe,.card details.pieghe{ background:none; box-shadow:none;
+  border-radius:0; border-top:1px solid var(--linea) }
+.bl details.pieghe > summary,.pesce details.pieghe > summary,
+.card details.pieghe > summary{ padding:11px 0 }
+.bl details.pieghe .dentro,.pesce details.pieghe .dentro,
+.card details.pieghe .dentro{ padding:0 0 12px }
+/* nelle schede delle specie il pieghevole chiude la scheda: niente vuoto sotto */
+.card details.pieghe{ margin-top:14px }
+.card details.pieghe > summary{ padding-bottom:0; font-size:.86rem }
+.card details.pieghe[open] > summary{ padding-bottom:10px }
+.card details.pieghe .dentro{ padding-bottom:0 }
 
 .setacci{ display:grid; gap:14px 18px; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)) }
 .campo label{ display:block; margin-bottom:6px }
@@ -813,6 +822,22 @@ table.dati .sci{ font-family:var(--sans); font-style:italic; color:var(--ink-3);
   font-variation-settings:'opsz' 24,'SOFT' 0,'WONK' 0;
 }
 
+/* I salti in cima a una pagina lunga: pastiglie verso le sezioni. Vanno a capo
+   invece di scorrere di lato, perche' una riga che scorre nasconde le ultime.
+   Nelle pagine statiche sono link, nell'applicazione bottoni. */
+.salti{ display:flex; flex-wrap:wrap; gap:7px; margin-top:clamp(18px,2.6vw,24px) }
+.salti a,.salti button{
+  padding:8px 14px; border:0; border-radius:var(--r-pill); background:var(--carta);
+  box-shadow:var(--sh-1), var(--bordo-luce); text-decoration:none; cursor:pointer;
+  font:inherit; font-size:.84rem; font-weight:600; letter-spacing:-.01em; color:var(--ink-2);
+  transition:color .15s, transform .18s var(--molla), box-shadow .18s;
+}
+.salti a:hover,.salti button:hover{ color:var(--acc); transform:translateY(-1px);
+  box-shadow:var(--sh-2), var(--bordo-luce) }
+.salti a:active,.salti button:active{ transform:scale(.97) }
+/* la testata resta in cima: il titolo a cui si salta non deve finirle sotto */
+.sez h2[id]{ scroll-margin-top:84px }
+
 /* ==========================================================================
    STATI
    ========================================================================== */
@@ -911,6 +936,45 @@ table.dati .sci{ font-family:var(--sans); font-style:italic; color:var(--ink-3);
   .fuori .btn svg{ flex:0 0 auto }
   .fuori .coord{ flex:1 0 100%; margin-left:0 }
 }
+
+/* ==========================================================================
+   MOVIMENTO
+   Poco, e solo dove dice qualcosa: da una pagina all'altra, da una sezione
+   all'altra, un riquadro che si apre. Niente si muove da solo mentre si legge.
+   Solo opacity e transform, piu' l'altezza dei pieghevoli: nessun salto di
+   impaginato. Tutto dentro no-preference: chi ha chiesto meno movimento non
+   ne vede.
+   ========================================================================== */
+@media (prefers-reduced-motion:no-preference){
+  /* Da una pagina all'altra: la vecchia sfuma, la nuova sale di poco. La
+     testata ha un nome suo, quindi resta ferma invece di sfumare con il resto.
+     Senza JavaScript; dove il browser non lo sa fare la pagina cambia come prima. */
+  @view-transition{ navigation:auto }
+  .top-in{ view-transition-name:testata }
+  ::view-transition-old(root){ animation:vt-via .14s ease-in both }
+  ::view-transition-new(root){ animation:vt-su .34s var(--molla) both }
+
+  /* Specie, Regole e Metodo nell'applicazione: la sezione entra invece di
+     comparire. «Oggi» no: porta il titolo della pagina, che deve essere
+     dipinto subito. */
+  section.sez[data-v]:not([data-v="oggi"]){ animation:su .4s var(--molla) both }
+
+  /* I pieghevoli si aprono e si chiudono scorrendo. Serve interpolate-size
+     per animare fino ad «auto»: dove manca, scattano come prima. */
+  @supports (interpolate-size:allow-keywords){
+    :root{ interpolate-size:allow-keywords }
+    details.pieghe::details-content,details.tutto-il-sito::details-content{
+      block-size:0; overflow:clip; opacity:0;
+      transition:block-size .34s var(--molla), opacity .22s,
+                 content-visibility .34s allow-discrete;
+    }
+    details.pieghe[open]::details-content,details.tutto-il-sito[open]::details-content{
+      block-size:auto; opacity:1;
+    }
+  }
+}
+@keyframes vt-via{ to{ opacity:0 } }
+@keyframes vt-su{ from{ opacity:0; transform:translateY(8px) } }
 
 @media (prefers-reduced-motion:reduce){
   *{ animation-duration:.001ms !important; animation-iteration-count:1 !important;

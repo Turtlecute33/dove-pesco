@@ -662,8 +662,6 @@ def pagina(base, url, tit, desc, corpo, ld=None, briciole=None, indicizza=True,
     <div class="piede-g">
       <div>
         <span class="occhio">Dove Pescare</span>
-        <p class="mini tenue" style="margin-top:9px">{CONTA['spot']} spot in Emilia-Romagna,
-          ordinati ogni mattina sui dati del giorno. Dati aperti, licenze in chiaro.</p>
         <ul>
           <li><a href="/">Indice del giorno</a></li>
           <li><a href="/spot/">Tutti gli spot</a></li>
@@ -690,9 +688,9 @@ def pagina(base, url, tit, desc, corpo, ld=None, briciole=None, indicizza=True,
         </ul>
       </div>
     </div>
-    <p class="fine">Strumento di orientamento, non un'autorizzazione. Fa fede solo il Regolamento
-      regionale vigente e il calendario ittico della provincia. Rispetta misure minime, periodi di
-      divieto e cartellonistica in loco. Cartografia © OpenStreetMap contributors, ODbL.</p>
+    <p class="fine">Strumento di orientamento, non un'autorizzazione. Fanno fede il Regolamento
+      regionale, il calendario ittico della provincia e i cartelli sul posto.
+      Cartografia © OpenStreetMap contributors, ODbL.</p>
    </div>
   </div>
 </footer>
@@ -740,12 +738,30 @@ def voci_html(coppie):
     return ''.join(fuori)
 
 
-def faq_ld(voci):
-    """Le domande e risposte di una pagina, in forma leggibile da una macchina.
+def salti(voci):
+    """La riga di salti in cima a una pagina lunga: pastiglie che portano a una
+    sezione della stessa pagina. /regole/ sul telefono e' alta diciotto schermi,
+    /spot/ sedici: senza, la sezione che serve si trova solo scorrendo."""
+    voci = [v for v in voci if v]
+    if len(voci) < 2:
+        return ''
+    return ('<nav class="salti" aria-label="In questa pagina">%s</nav>'
+            % ''.join('<a href="%s">%s</a>' % (e(u), e(t)) for u, t in voci))
 
-    Sono le stesse che la pagina scrive per esteso: schema.org vuole che la
-    risposta compaia anche nel testo visibile, e marcare qualcosa che il
-    visitatore non vede e' proprio il caso che le linee guida vietano.
+
+# La nota in fondo alle pagine d'insieme. Erano tre frasi diverse per dire la
+# stessa cosa, e il piede di ogni pagina la ripete: ne resta una, corta.
+NOTA_REGOLE = ('<p class="mini tenue" style="margin-top:26px;max-width:72ch">Il calendario ittico '
+               'della provincia può aggiungere divieti. Prima di uscire controlla '
+               '<a href="/regole/">le regole</a>.</p>')
+
+
+def faq_ld(voci):
+    """Le domande e risposte di /regole/, in forma leggibile da una macchina.
+
+    Sono le stesse che la pagina scrive per esteso in «In breve»: schema.org
+    vuole che la risposta compaia anche nel testo visibile. Le altre pagine non
+    hanno piu' domande: ripetevano il resto della pagina.
     """
     return {
         '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -753,12 +769,6 @@ def faq_ld(voci):
                         'acceptedAnswer': {'@type': 'Answer', 'text': ris}}
                        for dom, ris in voci if ris],
     }
-
-
-def faq_html(voci):
-    return ('<h2>Domande frequenti</h2><div class="voci">%s</div>'
-            % ''.join('<div class="voce"><h3>%s</h3><div><p>%s</p></div></div>'
-                      % (e(dom), e(ris)) for dom, ris in voci if ris))
 
 
 def avvisi_html(avvisi):
@@ -770,19 +780,18 @@ def avvisi_html(avvisi):
         for a in avvisi))
 
 
-def risposta_licenza(d, categoria, pagamento=False, coda=''):
-    """Serve la licenza? La risposta era «Sì» per tutti, anche per chi ha
-    passato i 65 anni, che in Emilia-Romagna ne e' esente, per i laghetti a
-    pagamento e per il mare, dove la licenza regionale non c'entra."""
+def risposta_licenza(d, categoria, pagamento=False):
+    """La voce «Licenza» della scheda. Non e' la stessa per tutti: chi ha
+    passato i 65 anni in Emilia-Romagna ne e' esente, nei laghetti a pagamento
+    non serve, e in mare la licenza regionale non c'entra."""
     R = d['REGOLE']
     if pagamento:
-        return ('No. In un impianto di pesca a pagamento la licenza regionale non serve: si paga '
-                'il turno al gestore, che fissa regole, orari e prezzi.')
+        return 'Non serve. Si paga il turno al gestore dell\'impianto.'
     if categoria == 'mare':
         return ('La licenza regionale di tipo B o C riguarda le acque interne: in mare valgono le '
                 'norme nazionali sulla pesca marittima ricreativa. Nei porti di Rimini, Riccione, '
                 'Cattolica e Bellaria serve anche il permesso annuale della Capitaneria di Porto.')
-    return ' '.join(x for x in ('Sì, %s.' % R['licenzaBreve'], R['esentiBreve'], coda) if x)
+    return '%s%s. %s' % (R['licenzaBreve'][:1].upper(), R['licenzaBreve'][1:], R['esentiBreve'])
 
 
 # ---------------------------------------------------------------- indice del giorno
@@ -848,35 +857,51 @@ def blocco_oggi(s, oggi, d):
     if not v:
         return '', None
     ora = ora_di(oggi.get('generato'))
-    # sul mare la temperatura non e' stimata dall'aria: e' quella di superficie
-    voci = [('Mare in superficie' if v.get('misurata') else 'Acqua stimata',
-             '%s °C' % num(v['tAcqua']) if v.get('tAcqua') is not None else '')]
+    # Le stesse piastrelle della scheda del giorno nell'applicazione, al posto
+    # di quattro righe alte: indice, acqua, portata e finestra si leggono in
+    # un colpo d'occhio, e sul telefono il blocco e' alto la meta'.
+    banda = v.get('banda') or 'medio'
+    fatti = ['<div class="fatto%s"><span class="occhio">indice</span>'
+             '<span class="indice %s"><b>%d</b><s>/100</s></span><em>%s</em></div>'
+             % (' acc' if banda == 'buono' else '', e(banda), v['punteggio'],
+                e((v.get('etichetta') or '').lower()))]
+    if v.get('tAcqua') is not None:
+        # sul mare la temperatura non e' stimata dall'aria: e' quella di superficie
+        fatti.append('<div class="fatto"><span class="occhio">acqua</span>'
+                     '<b>%s<span class="u">°C</span></b><em>%s</em></div>'
+                     % (num(v['tAcqua']),
+                        'mare in superficie' if v.get('misurata') else 'stimata'))
     if v.get('flowRatio') is not None:
-        pc = round((v['flowRatio'] - 1) * 100)
-        voci.append(('Portata', '%+d%% sulla mediana recente' % pc))
+        fatti.append('<div class="fatto"><span class="occhio">portata</span>'
+                     '<b>%+d<span class="u">%%</span></b><em>sulla mediana recente</em></div>'
+                     % round((v['flowRatio'] - 1) * 100))
     if v.get('finestre'):
         f = v['finestre'][0]
-        voci.append(('Finestra migliore', '%s, %s' % (f['q'].lower(), f['o'])))
+        fatti.append('<div class="fatto"><span class="occhio">finestra migliore</span>'
+                     '<b class="corto">%s</b><em>%s</em></div>'
+                     % (e(f['o'].replace(' – ', '–')), e(f['q'].lower())))
+    specie = ''
     if v.get('specie'):
-        voci.append(('Specie del giorno', ' · '.join(
-            '<a href="/specie/%s/">%s</a>' % (d['SPECIE'][x['id']]['slug'], e(x['nome']))
-            for x in v['specie'] if x['id'] in d['SPECIE']), True))
+        specie = ('<p class="mini" style="margin-top:14px">Specie del giorno: %s</p>'
+                  % ' · '.join('<a href="/specie/%s/">%s</a>'
+                               % (d['SPECIE'][x['id']]['slug'], e(x['nome']))
+                               for x in v['specie'] if x['id'] in d['SPECIE']))
 
+    # Un avviso che la spiegazione ripete parola per parola («Acque di categoria
+    # D: pesca chiusa…» e subito sotto «Acque di categoria D: fino a…») esce una
+    # volta sola, nella forma lunga.
+    spiega = v.get('spiegazione', [])
     avvisi = ''.join('<p class="att">%s</p>' % e(m['t'])
-                     for m in v.get('mod', []) if m.get('v', 0) < 0)
-    perche = ''.join('<li>%s</li>' % e(x) for x in v.get('spiegazione', []))
+                     for m in v.get('mod', []) if m.get('v', 0) < 0
+                     and not any(x.startswith(m['t'].split(':')[0] + ':') for x in spiega))
+    perche = ''.join('<li>%s</li>' % e(x) for x in spiega)
 
     return f"""<h2>Come si presenta oggi</h2>
-<p class="mini tenue" style="margin-top:8px;max-width:66ch">Indice del
-  {e(data_lunga(oggi['giorno']))}{', rilevamento delle ' + e(ora) if ora else ''}. Si ricalcola a
-  ogni pubblicazione, più volte al giorno. Come nasce il numero è spiegato nel
-  <a href="/metodo/">metodo</a>.</p>
-<div class="oggi">
-  <span class="indice {e(v.get('banda') or 'medio')}"><b>{v['punteggio']}</b><s>/100</s></span>
-  <em>{e((v.get('etichetta') or '').lower())}</em>
-</div>
+<p class="mini tenue" style="margin-top:8px">{e(data_lunga(oggi['giorno']))}{
+  ', ore ' + e(ora) if ora else ''} · <a href="/metodo/">come si calcola</a></p>
+<div class="fatti oggi-fatti">{''.join(fatti)}</div>
 {avvisi}
-<div class="voci">{voci_html(voci)}</div>
+{specie}
 {('<ul class="lista-limiti">' + perche + '</ul>') if perche else ''}
 {cta('/#spot/' + s['id'], 'Apri lo spot con la mappa e i sette giorni')}""", v
 
@@ -893,17 +918,16 @@ def riga_oggi(spots, oggi, dove):
     if not v:
         return ''
     ora = ora_di(oggi.get('generato'))
-    return f"""<h2>Come si presenta oggi</h2>
-<p class="mini tenue" style="margin-top:8px;max-width:66ch">Indice del
-  {e(data_lunga(oggi['giorno']))}{', rilevamento delle ' + e(ora) if ora else ''}, ricalcolato a
-  ogni pubblicazione.</p>
+    return f"""<h2>Il migliore oggi</h2>
+<p class="mini tenue" style="margin-top:8px">{e(data_lunga(oggi['giorno']))}{
+  ', ore ' + e(ora) if ora else ''} · il più alto {dove}</p>
 <div class="oggi">
   <span class="indice {e(v.get('banda') or 'medio')}"><b>{v['punteggio']}</b><s>/100</s></span>
   <em>{e((v.get('etichetta') or '').lower())} a
     <a href="/spot/{e(s['slug'])}/">{e(s['nome'])}</a></em>
 </div>
-<p class="mini" style="margin-top:12px;max-width:66ch">È il valore più alto {dove} oggi.
-  {e(v['spiegazione'][0]) if v.get('spiegazione') else ''}</p>"""
+{('<p class="mini" style="margin-top:12px;max-width:66ch">%s</p>' % e(v['spiegazione'][0]))
+ if v.get('spiegazione') else ''}"""
 
 
 # ---------------------------------------------------------------- pagine spot
@@ -1006,18 +1030,9 @@ def pagina_spot(d, s, base, accessi=None, oggi=None, hub=None):
         briciole.append(('/comune/%s/' % hub['comune'][s['comune']], s['comune']))
     briciole.append((None, s['nome']))
 
-    # apertura: solo fatti dichiarati negli elenchi, nessuna aggiunta
-    categoria = (cat['nome'].replace('Zona ', 'categoria ')
-                 if cat['nome'].startswith('Zona ') else cat['nome'].lower())
-    apre = ['<strong>%s</strong>: si pesca %s, nel comune di %s (%s). %s, %s.'
-            % (e(s['nome']), e(sul(s['acqua'])), e(s['comune']), e(prov),
-               e(tipo), e('impianto privato di pesca a pagamento' if pagamento
-                          else categoria if s['categoria'] == 'mare'
-                          else 'acque di ' + categoria))]
-    if nomi:
-        apre.append('Le specie dichiarate sono %d: %s.'
-                    % (len(nomi), e(elenco(nomi))))
-
+    # Sotto il titolo non c'e' piu' un capoverso d'apertura: ripeteva nome,
+    # comune, provincia, corso d'acqua e specie, che stanno gia' nel titolo,
+    # nella riga del luogo e nella tabella. Dopo le etichette viene l'indice.
     segni = []
     for k, t in (('noKill', 'no kill'), ('bimbi', 'adatto ai bambini'),
                  ('disabili', 'postazioni accessibili'),
@@ -1054,12 +1069,10 @@ def pagina_spot(d, s, base, accessi=None, oggi=None, hub=None):
         sp_html = (
             '<h2>Cosa si pesca</h2>'
             '<p class="mini tenue" style="max-width:62ch;margin-top:8px">%s</p>'
-            % ('Valori dell\'Allegato 2 del Regolamento regionale 1/2018, per confronto: '
-               'nell\'impianto a pagamento misure e capi trattenibili li fissa il gestore.'
+            % ('Valori regionali, per confronto: qui misure e capi li fissa il gestore.'
                if pagamento else
-               'Misure minime e periodi di divieto dall\'Allegato 2 del Regolamento regionale '
-               '1/2018, con le regole che il calendario ittico della provincia aggiunge in tutte '
-               'le sue acque. Un singolo tratto può averne di più strette.') +
+               'Regole regionali e del calendario ittico della provincia. Un singolo tratto '
+               'può averne di più strette.') +
             '<div class="scorre" style="margin-top:16px"><table class="dati">'
             '<thead><tr><th>Specie</th><th>Misura minima</th><th>Capi al giorno</th>'
             '<th>Divieto</th></tr></thead><tbody>%s</tbody></table></div>' % ''.join(voci))
@@ -1079,6 +1092,9 @@ def pagina_spot(d, s, base, accessi=None, oggi=None, hub=None):
         attr.append(('Esche', elenco(s['esche'])))
     attr.append(('Acque', 'Impianto privato di pesca a pagamento: regole, orari e prezzi li '
                  'decide il gestore.' if pagamento else '%s. %s' % (cat['nome'], cat['desc'])))
+    # La licenza era l'unica risposta delle «domande frequenti» che la scheda
+    # non dicesse gia' altrove: ora e' una voce qui, e le domande non ci sono piu'.
+    attr.append(('Licenza', risposta_licenza(d, s['categoria'], pagamento)))
     attr_html = ''.join(
         '<div class="voce"><h3>%s</h3><div><p>%s</p></div></div>' % (e(t), e(v))
         for t, v in attr)
@@ -1112,64 +1128,32 @@ def pagina_spot(d, s, base, accessi=None, oggi=None, hub=None):
 
     oggi_html, v_oggi = blocco_oggi(s, oggi, d)
 
-    # Le domande cominciano dal nome, come nelle schede delle specie: «Con che
-    # esche si pesca a Torrente Setta a Rioveggio?» o «Dove si trova Laghi
-    # Cerretani?» non tornano, e un nome solo non dice la preposizione giusta.
-    faq = [
-        ('%s: dove si trova lo spot?' % s['nome'],
-         'Lo spot è %s, nel comune di %s, in provincia di %s. %s'
-         % (sul(s['acqua']), s['comune'], prov,
-            detto_accesso(s, accessi))),
-        ('%s: che pesci ci sono?' % s['nome'],
-         ('Le specie dichiarate sono %d: %s. Misure minime e periodi di divieto seguono '
-          'l\'Allegato 2 del Regolamento regionale 1/2018.' % (len(nomi), elenco(nomi)))
-         if nomi else ''),
-        ('%s: con che esche si pesca?' % s['nome'],
-         ('Le esche indicate per questo spot sono: %s. Le tecniche: %s.'
-          % (elenco(s['esche']), elenco(s.get('tecniche') or ['nessuna indicata'])))
-         if s.get('esche') else ''),
-        ('%s: serve la licenza?' % s['nome'],
-         risposta_licenza(d, s['categoria'], pagamento,
-                          'Lo spot è in %s: %s' % (cat['nome'][:1].lower() + cat['nome'][1:],
-                                                   cat['desc']))),
-    ]
-    if v_oggi:
-        faq.insert(0, (
-            '%s: si pesca bene oggi?' % s['nome'],
-            'L\'indice del %s è %d su 100 (%s). %s'
-            % (data_lunga(oggi['giorno']), v_oggi['punteggio'],
-               (v_oggi.get('etichetta') or '').lower(),
-               ' '.join(v_oggi.get('spiegazione', [])))))
-
+    # Le «domande frequenti» non ci sono piu', ne' qui ne' nelle altre pagine:
+    # ogni risposta ripeteva una sezione della stessa pagina. In 90 giorni le
+    # ricerche in forma di domanda («che pesci ci sono», «serve la licenza»)
+    # hanno portato 1 clic su 151, e chi arriva cerca un nome di fiume o di paese.
+    # I tasti delle mappe stanno sotto «Come arrivare» e «Accessi», dove servono.
     corpo = f"""<span class="occhio acc">{e(tipo)} · {e(prov)}</span>
 <h1>{e(s['nome'])} <span class="h1-luogo">{e(dove)}</span></h1>
 <div class="luogo">{', '.join(luogo)} · {acqua_link}</div>
 <div class="segni">{''.join(segni)}</div>
-<div class="intro">{' '.join(apre)}</div>
 {avvisi_html(divieti)}
 {oggi_html or cta('/#spot/' + s['id'], "Vedi l'indice di oggi per questo spot")}
 {condividi_html(base, '/spot/%s/' % s['slug'], s['nome'], v_oggi, oggi.get('giorno'))}
 <h2>Il posto</h2>
 <div class="voci">{posto_html}</div>
+<p class="mini" style="margin-top:16px;max-width:66ch">{e(detto_accesso(s, accessi))}</p>
+{fuori_html(s, accessi)}
 {sp_html}
 <h2>Tecniche, esche e acque</h2>
 <div class="voci">{attr_html}</div>
-<h2>Dove fermarsi</h2>
-<p class="mini">{e(detto_accesso(s, accessi))}
-  La carta dei dintorni, con strade, sentieri e parcheggi, è nella
-  <a href="/#spot/{e(s['id'])}">scheda dell'applicazione</a>.</p>
-{fuori_html(s, accessi)}
 <h2>Altri spot vicini</h2>
 {vic_html}
-{faq_html(faq)}
 <p class="mini tenue" style="margin-top:26px;max-width:72ch">{
-  'Impianto privato: orari, prezzi e regole li decide il gestore, controllali prima di partire. '
-  'Il <a href="/regole/">quadro delle regole</a> vale per le acque pubbliche intorno.'
+  'Orari e prezzi li decide il gestore, controllali prima di partire.'
   if pagamento else
-  'Scheda ricavata da «Itinerari di pesca sportiva in Emilia-Romagna» della Regione '
-  'Emilia-Romagna, espansa per località. Prima di uscire controlla il '
-  '<a href="/regole/">quadro delle regole</a>, il calendario ittico della provincia di '
-  + e(prov) + ' e la cartellonistica sul posto.'}</p>"""
+  'Fonte: «Itinerari di pesca sportiva in Emilia-Romagna», Regione Emilia-Romagna. '
+  'Prima di uscire controlla le <a href="/regole/">regole</a> e i cartelli sul posto.'}</p>"""
 
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'Place',
@@ -1186,7 +1170,7 @@ def pagina_spot(d, s, base, accessi=None, oggi=None, hub=None):
         **({'amenityFeature': [{'@type': 'LocationFeatureSpecification',
                                 'name': 'Postazioni accessibili', 'value': True}]}
            if s.get('disabili') else {}),
-    }, faq_ld(faq)]
+    }]
     u = '/spot/%s/' % s['slug']
     return u, pagina(base, u, tit, desc, corpo, ld, briciole,
                      modificato=oggi.get('giorno') if v_oggi else None)
@@ -1275,7 +1259,7 @@ def pagina_specie(d, sp, base, hub=None):
 
     prof_html = ''
     if sp.get('prof'):
-        prof_html = ('<h2>A che profondità sta</h2><div class="voci">%s</div>'
+        prof_html = ('<h2>A che profondità sta</h2><div class="voci corte">%s</div>'
                      % ''.join('<div class="voce"><h3>%s</h3><div><p>%s</p></div></div>'
                                % (e(k.capitalize()), e(v)) for k, v in sp['prof'].items()))
 
@@ -1305,9 +1289,8 @@ def pagina_specie(d, sp, base, hub=None):
                 % (slug(d['PROVINCE'][pv]), e(d['PROVINCE'][pv]), len(v),
                    righe([('/spot/%s/' % s['slug'], s['nome'],
                            '%s · %s' % (s['comune'], s['acqua'])) for s in v])))
-        dove_html = ('<h2 id="dove">Dove si pesca in Emilia-Romagna</h2>'
-                     '<p class="mini tenue" style="margin-top:8px">%d spot dichiarano la presenza '
-                     'di questa specie.</p>%s' % (len(dove), ''.join(blocchi)))
+        dove_html = ('<h2 id="dove">Dove si pesca in Emilia-Romagna</h2>%s'
+                     % ''.join(blocchi))
 
     # In quali acque sta, non solo in quali schede. «Dove si trova il luccio in
     # Emilia-Romagna» e' una domanda sui fiumi, e l'elenco di spot da solo non
@@ -1326,11 +1309,9 @@ def pagina_specie(d, sp, base, hub=None):
                         for k, v in sorted(per_tipo.items(), key=lambda x: -len(x[1]))])
         acque_html = (
             '<h2>In quali acque si trova</h2>'
-            '<p class="mini tenue" style="margin-top:8px;max-width:66ch">%s questa '
-            'specie: %s.</p><p class="mini" style="margin-top:12px;max-width:72ch">%s</p>'
-            % ('%d corsi d\'acqua dichiarano' % len(ordinate) if len(ordinate) > 1
-               else 'Un corso d\'acqua dichiara',
-               conte,
+            '<p class="mini tenue" style="margin-top:8px;max-width:66ch">%s.</p>'
+            '<p class="mini" style="margin-top:12px;max-width:72ch">%s</p>'
+            % (conte[:1].upper() + conte[1:],
                ' · '.join(
                    ('<a href="/acqua/%s/">%s</a> <span class="tenue">(%d)</span>'
                     % (hub['acqua'][a], e(a), len(v))) if a in hub['acqua']
@@ -1370,58 +1351,14 @@ def pagina_specie(d, sp, base, hub=None):
     quote = [(m, round(100 * v / picco)) for m, v in zip(MESI, sp['mesi'])]
     punta = set(mesi_punta(sp['mesi']))
     mesi_html = ('<h2>Mese per mese</h2>'
-                 '<p class="mini tenue" style="margin-top:8px;max-width:66ch">Quanto è attiva nel '
-                 'corso dell\'anno, sul suo massimo: %s il periodo migliore. La curva entra '
-                 'nell\'indice del giorno insieme a temperatura, portata e meteo.</p>'
+                 '<p class="mini tenue" style="margin-top:8px">Attività nell\'anno, in '
+                 'percentuale sul suo massimo.</p>'
                  '<ol class="calendario">%s</ol>'
-                 % (elenco(mesi_punta(sp['mesi'])),
-                    ''.join('<li%s aria-label="%s: %d%% dell\'attività massima">'
-                            '<span class="asta"><i style="height:%d%%"></i></span>'
-                            '<b>%s</b><s>%d%%</s></li>'
-                            % (' class="punta"' if m in punta else '', m, q, max(q, 2), m[:3], q)
-                            for m, q in quote)))
-
-    # Le domande cominciano dal nome, invece di infilarlo dentro la frase: negli
-    # elenchi non c'e' il genere, e «la misura minima del cheppia» o «della
-    # muggine» sarebbero due errori scritti da un programma che tira a indovinare
-    # sull'ultima lettera. Cosi' la domanda e' giusta per tutte e quaranta.
-    nome = sp['nome']
-    # Una frase sola per tre casi dava risposte senza senso: alle protette «fuori
-    # da quel periodo il limite è la pesca resta vietata», alle alloctone un
-    # «fuori da quel periodo» senza periodo.
-    limite = ('%d capi al giorno' % sp['limiteGiorno'] if sp.get('limiteGiorno')
-              else 'quello generale, senza un tetto per specie')
-    testo = sp['divietoTesto'][:1].upper() + sp['divietoTesto'][1:]
-    if sp.get('limiteGiorno') == 0:
-        quando = '%s.' % testo
-    elif sp.get('divieto'):
-        quando = 'Periodo di divieto: %s. Fuori da quel periodo il limite è %s.' % (
-            sp['divietoTesto'], limite)
-    else:
-        quando = '%s. Il limite è %s.' % (testo, limite)
-    faq = [
-        ('%s: qual è la misura minima in Emilia-Romagna?' % nome,
-         ('%d cm, dall\'Allegato 2 del Regolamento regionale 1/2018.' % sp['misuraMin'])
-         if sp.get('misuraMin')
-         # le specie solo di mare (`norme` in data-species.js) non stanno
-         # nell'Allegato 2, e i calendari provinciali non valgono in mare
-         else 'Nessuna: le norme europee e nazionali sulla pesca in mare non fissano una '
-              'misura minima per %s.' % PESCE_ARTICOLO[sp['id']] if sp.get('norme')
-         else 'Il regolamento regionale non fissa una misura minima per questa specie. I '
-              'calendari ittici provinciali possono aggiungerne una.'),
-        ('%s: quando è vietata la pesca?' % nome, quando),
-        ('%s: dove si trova in Emilia-Romagna?' % nome,
-         ('%d spot descritti dichiarano questa specie, su %s.'
-          % (len(dove), elenco(sorted({s['acqua'] for s in dove})[:6]))) if dove else ''),
-        ('%s: con che esche si pesca?' % nome,
-         ('Le esche indicate sono: %s. Le tecniche: %s.'
-          % (elenco(sp['esche']), elenco(sp.get('tecniche') or ['nessuna indicata'])))
-         if sp.get('esche') else ''),
-        ('%s: a che temperatura dell\'acqua si alimenta?' % nome,
-         'Fra %d e %d °C, con la massima attività fra %d e %d °C. Le ore migliori sono %s, i mesi '
-         'di punta %s.' % (sp['tLive'][0], sp['tLive'][1], sp['tOpt'][0], sp['tOpt'][1],
-                           ORE.get(sp['luce'], sp['luce']), elenco(mesi_punta(sp['mesi'])))),
-    ]
+                 % ''.join('<li%s aria-label="%s: %d%% dell\'attività massima">'
+                           '<span class="asta"><i style="height:%d%%"></i></span>'
+                           '<b>%s</b><s>%d%%</s></li>'
+                           % (' class="punta"' if m in punta else '', m, q, max(q, 2), m[:3], q)
+                           for m, q in quote))
 
     # Collegamenti fra specie: prima quelle dello stesso gruppo, poi si completa
     # scorrendo l'elenco alfabetico in cerchio. Serve a garantire un minimo di
@@ -1454,7 +1391,6 @@ def pagina_specie(d, sp, base, hub=None):
             ric_html += ('<p class="mini" style="margin-top:-8px;max-width:72ch">Si confonde '
                          'con: %s.</p>' % ' · '.join('<a href="/specie/%s/">%s</a>'
                                                      % (o['slug'], e(o['nome'])) for o in confusi))
-        faq.insert(0, ('%s: come si riconosce?' % nome, riconoscere))
 
     corpo = f"""<span class="occhio acc">{e(sp['gruppo'])}</span>
 <h1>{e(sp['nome'])} <span class="h1-luogo">{e(che + ' in Emilia-Romagna' if riconoscere
@@ -1463,23 +1399,21 @@ def pagina_specie(d, sp, base, hub=None):
 <div class="segni">{''.join(segni)}</div>
 {ric_html}
 {vai_html}
-{cta('/#specie', 'Apri la scheda con il disegno e i confronti')}
+{cta('/', "Vedi l'indice di oggi, spot per spot")}
 <h2>Regole e biologia</h2>
-<div class="voci">{dati_html}</div>
+<div class="voci corte">{dati_html}</div>
 {mesi_html}
 {acque_html}
 {dove_html}
 {prof_html}
 {modo_html}
 {dritte_html}
-{faq_html(faq)}
 {sim_html}
 <p class="mini tenue" style="margin-top:26px;max-width:72ch">{
   e(sp['norme']) + ' Il resto è nel <a href="/regole/">quadro delle regole</a>.'
   if sp.get('norme') else
-  'Misure minime, limiti e periodi di divieto dall\'Allegato 2 del '
-  '<a href="/regole/">Regolamento regionale 1/2018</a>, come modificato dal 1/2020. '
-  'I calendari ittici provinciali possono essere più restrittivi.'}</p>"""
+  'Misure e divieti dall\'Allegato 2 del <a href="/regole/">Regolamento regionale '
+  '1/2018</a>. I calendari ittici provinciali possono essere più restrittivi.'}</p>"""
 
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'Article',
@@ -1492,7 +1426,7 @@ def pagina_specie(d, sp, base, hub=None):
         'isPartOf': {'@type': 'WebSite', '@id': base + '/#sito'},
         'about': {'@type': 'Thing', 'name': sp['nome'],
                   'alternateName': sp['sci']},
-    }, faq_ld(faq)]
+    }]
     u = '/specie/%s/' % sp['slug']
     return u, pagina(base, u, tit, desc, corpo, ld, briciole)
 
@@ -1602,9 +1536,9 @@ def pagina_acqua(d, nome, spot, base, oggi=None, hub=None):
     cat = sorted({d['CATEGORIE'][s['categoria']]['nome'] for s in spot})
     nk = [s for s in spot if s.get('noKill')]
 
+    # Il numero degli spot, le province e i comuni stanno gia' nel titolo, nella
+    # riga del luogo e nella frase d'apertura: qui resta quello che non c'e' altrove.
     dati = [
-        ('Spot', '%d, in %s' % (len(spot), elenco(['provincia di ' + p for p in prov]))),
-        ('Comuni attraversati', elenco(comuni)),
         ('Categorie delle acque', elenco(cat)),
         ('Tratti no kill', elenco([s['nome'] for s in nk]) if nk else ''),
     ]
@@ -1623,38 +1557,19 @@ def pagina_acqua(d, nome, spot, base, oggi=None, hub=None):
                        '%s · %s' % (s['comune'], TIPI.get(s['tipo'], s['tipo']).lower()))
                       for s in v])))
 
-    faq = [
-        ('Dove si pesca %s?' % nel(nome),
-         'Su questo corso d\'acqua ci sono %d spot descritti, in %s: %s.'
-         % (len(spot), elenco(comuni), elenco([s['nome'] for s in spot]))),
-        ('Che pesci ci sono %s?' % nel(nome),
-         ('Le specie piu\' dichiarate sono: %s.'
-          % elenco(['%s (%d spot)' % (d['SPECIE'][x]['nome'].lower(), n) for x, n in top[:6]]))
-         if top else ''),
-        ('Ci sono tratti no kill %s?' % nel(nome),
-         ('Sì: %s.' % elenco([s['nome'] for s in nk])) if nk
-         else 'Fra gli spot descritti su questo corso d\'acqua non ce ne sono di no kill. '
-              'I calendari ittici provinciali cambiano ogni anno: verifica prima di uscire.'),
-    ]
-
     corpo = f"""<span class="occhio acc">{e(tipo)} · Emilia-Romagna</span>
 <h1>{e(nome)} <span class="h1-luogo">dove pescare, spot per spot</span></h1>
 <div class="luogo">{e(elenco(prov))}</div>
-<div class="intro">{len(spot)} spot descritti {e(nel(nome))}, {dove_comuni}. Per ognuno:
-  come arrivare, i punti di accesso, il fondale, le specie dichiarate, le esche e le regole
-  locali.</div>
+<div class="intro">{len(spot)} spot {e(nel(nome))}, {dove_comuni}.</div>
 {riga_oggi(spot, oggi, 'su questo corso d\'acqua')}
+<h2>Gli spot</h2>
+{''.join(blocchi)}
 <h2>Il corso d'acqua</h2>
 <div class="voci">{voci_html(dati)}</div>
 <h2>Le specie più diffuse</h2>
 {righe([('/specie/%s/' % d['SPECIE'][x]['slug'], d['SPECIE'][x]['nome'],
          '%d spot su %d · %s' % (n, len(spot), d['SPECIE'][x]['sci'])) for x, n in top])}
-<h2>Tutti gli spot, provincia per provincia</h2>
-{''.join(blocchi)}
-{faq_html(faq)}
-<p class="mini tenue" style="margin-top:26px;max-width:72ch">Le categorie delle acque e i periodi
-  di divieto le fissa la Regione, ma il calendario ittico della provincia può essere più
-  restrittivo: prima di partire, il <a href="/regole/">quadro delle regole</a>.</p>"""
+{NOTA_REGOLE}"""
 
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
@@ -1664,7 +1579,7 @@ def pagina_acqua(d, nome, spot, base, oggi=None, hub=None):
         'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': s['nome'],
                              'url': base + '/spot/%s/' % s['slug']}
                             for i, s in enumerate(spot)],
-    }, faq_ld(faq)]
+    }]
     return u, pagina(base, u, tit, desc, corpo, ld, briciole,
                      modificato=oggi.get('giorno') if migliore_oggi(spot, oggi)[0] else None)
 
@@ -1716,42 +1631,20 @@ def pagina_comune(d, nome, spot, base, oggi=None, hub=None):
         ('<a href="/acqua/%s/">%s</a>' % (hub['acqua'][a], e(a))) if a in hub['acqua'] else e(a)
         for a in acque)
 
-    faq = [
-        ('Dove si pesca %s?' % ad(nome),
-         'Nel comune di %s ci sono %d spot descritti: %s. Le acque sono %s.'
-         % (nome, len(spot), elenco([s['nome'] for s in spot]), elenco(acque))),
-        ('Che pesci si prendono %s?' % ad(nome),
-         ('Le specie piu\' dichiarate sono: %s.'
-          % elenco(['%s (%d spot)' % (d['SPECIE'][x]['nome'].lower(), n) for x, n in top[:6]]))
-         if top else ''),
-        ('Serve la licenza per pescare %s?' % ad(nome),
-         ('Nelle acque interne sì: %s. %s%s Il calendario ittico della provincia di %s può '
-          'aggiungere divieti locali.'
-          % (d['REGOLE']['licenzaBreve'], d['REGOLE']['esentiBreve'],
-             ' In mare valgono invece le norme nazionali sulla pesca marittima.'
-             if any(s['categoria'] == 'mare' for s in spot) else '', prov))
-         if any(s['categoria'] != 'mare' for s in spot)
-         else risposta_licenza(d, 'mare')),
-    ]
-
     corpo = f"""<span class="occhio acc">{e(prov)} · Emilia-Romagna</span>
 <h1>Dove pescare {e(ad(nome))}</h1>
 <div class="luogo">{acque_html}</div>
 <div class="intro">{len(spot)} spot nel comune di {e(nome)}, in
-  <a href="/provincia/{slug(prov)}/">provincia di {e(prov)}</a>. Per ognuno: come arrivare, i punti
-  di accesso, il fondale, le specie dichiarate, le esche e le regole locali.</div>
+  <a href="/provincia/{slug(prov)}/">provincia di {e(prov)}</a>.</div>
 {riga_oggi(spot, oggi, 'nel comune')}
-{('<h2>Scorciatoie</h2><div class="voci">' + voci_html(scorci) + '</div>') if scorci else ''}
 <h2>Gli spot</h2>
 {righe([('/spot/%s/' % s['slug'], s['nome'],
          '%s · %s' % (s['acqua'], TIPI.get(s['tipo'], s['tipo']).lower())) for s in spot])}
+{('<h2>Scorciatoie</h2><div class="voci">' + voci_html(scorci) + '</div>') if scorci else ''}
 <h2>Le specie più diffuse</h2>
 {righe([('/specie/%s/' % d['SPECIE'][x]['slug'], d['SPECIE'][x]['nome'],
          '%d spot su %d · %s' % (n, len(spot), d['SPECIE'][x]['sci'])) for x, n in top])}
-{faq_html(faq)}
-<p class="mini tenue" style="margin-top:26px;max-width:72ch">Zone, divieti e categorie delle acque
-  cambiano ogni anno: controlla il calendario ittico della provincia di {e(prov)} e il
-  <a href="/regole/">quadro delle regole</a>.</p>"""
+{NOTA_REGOLE}"""
 
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
@@ -1760,7 +1653,7 @@ def pagina_comune(d, nome, spot, base, oggi=None, hub=None):
         'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': s['nome'],
                              'url': base + '/spot/%s/' % s['slug']}
                             for i, s in enumerate(spot)],
-    }, faq_ld(faq)]
+    }]
     return u, pagina(base, u, tit, desc, corpo, ld, briciole,
                      modificato=oggi.get('giorno') if migliore_oggi(spot, oggi)[0] else None)
 
@@ -1792,9 +1685,7 @@ def pagina_provincia(d, sigla, base, oggi=None, hub=None):
                    key=lambda s: s['nome'])
     laghi_html = ''
     if laghi:
-        laghi_html = ('<h2>Laghi, bacini e cave</h2><p class="mini tenue" style="margin-top:8px;'
-                      'max-width:66ch">Le acque ferme della provincia con uno spot descritto. '
-                      'I laghetti privati a pagamento non sono censiti, salvo dove è indicato.</p>%s'
+        laghi_html = ('<h2 id="laghi">Laghi, bacini e cave</h2>%s'
                       % righe([('/spot/%s/' % s['slug'], s['nome'], '%s · %s%s' % (
                           s['comune'], TIPI.get(s['tipo'], s['tipo']).lower(),
                           ', a pagamento' if s.get('pagamento') else
@@ -1828,9 +1719,7 @@ def pagina_provincia(d, sigla, base, oggi=None, hub=None):
                            for s in sorted(v, key=lambda s: s['nome'])])))
 
     com = sorted({s['comune'] for s in sp if s['comune'] in hub['comune']})
-    com_html = (('<h2>Comune per comune</h2>'
-                 '<p class="mini tenue" style="margin-top:8px;max-width:66ch">I comuni della '
-                 'provincia con più di uno spot descritto.</p>'
+    com_html = (('<h2 id="comuni">Comune per comune</h2>'
                  '<p class="mini" style="margin-top:12px;max-width:72ch">%s</p>')
                 % ' · '.join('<a href="/comune/%s/">%s</a>' % (hub['comune'][c], e(c))
                              for c in com)) if com else ''
@@ -1845,40 +1734,22 @@ def pagina_provincia(d, sigla, base, oggi=None, hub=None):
                           % (e(t), ' · '.join('<a href="/spot/%s/">%s</a>'
                                               % (s['slug'], e(s['nome'])) for s in v)))
 
-    faq = [
-        ('Dove si pesca in provincia di %s?' % nome,
-         '%d spot descritti, su %s. I corsi d\'acqua con più tratti sono %s.'
-         % (len(sp), conte, elenco(sorted(acque, key=lambda a: (-len(acque[a]), a))[:5]))),
-        ('Che pesci ci sono in provincia di %s?' % nome,
-         ('Le specie più dichiarate sono: %s.'
-          % elenco(['%s (%d spot)' % (d['SPECIE'][x]['nome'].lower(), n) for x, n in top[:6]]))
-         if top else ''),
-        ('Dove pescare nei laghi in provincia di %s?' % nome,
-         ('Laghi, bacini e cave con uno spot descritto: %s.' % elenco([s['nome'] for s in laghi]))
-         if laghi else ''),
-        ('Ci sono tratti no kill in provincia di %s?' % nome,
-         ('Sì: %s.' % elenco([s['nome'] for s in nk])) if nk
-         else 'Fra gli spot descritti in questa provincia non ce ne sono di no kill. I calendari '
-              'ittici provinciali cambiano ogni anno: verifica prima di uscire.'),
-    ]
-
     corpo = f"""<span class="occhio acc">Emilia-Romagna</span>
 <h1>Dove pescare in provincia di {e(nome)}</h1>
-<div class="intro">{len(sp)} spot in provincia di {e(nome)}: {e(conte)}.
-  Per ognuno: come arrivare, i punti di accesso, il fondale, le specie dichiarate, le esche e le
-  regole locali.</div>
+<div class="intro">{len(sp)} spot in provincia di {e(nome)}: {e(conte)}.</div>
+{salti([('#laghi', 'Laghi') if laghi else None, ('#comuni', 'Comuni') if com else None,
+        ('#tutti', 'Tutti gli spot'), ('#specie', 'Specie'),
+        ('#scorciatoie', 'Scorciatoie') if scorci else None])}
 {riga_oggi(sp, oggi, 'in provincia') or cta('/', "Vedi l'indice di oggi, spot per spot")}
-{('<h2>Scorciatoie</h2><div class="voci">' + ''.join(scorci) + '</div>') if scorci else ''}
 {laghi_html}
-<h2>Le specie più diffuse</h2>
-{top_html}
 {com_html}
-<h2>Tutti gli spot, per corso d'acqua</h2>
+<h2 id="tutti">Tutti gli spot, per corso d'acqua</h2>
 {''.join(blocchi)}
-{faq_html(faq)}
-<p class="mini tenue" style="margin-top:26px;max-width:72ch">Zone, divieti e categorie delle acque
-  cambiano ogni anno: controlla il calendario ittico della provincia di {e(nome)} e il
-  <a href="/regole/">quadro delle regole</a>.</p>"""
+<h2 id="specie">Le specie più diffuse</h2>
+{top_html}
+{('<h2 id="scorciatoie">Scorciatoie</h2><div class="voci">' + ''.join(scorci) + '</div>')
+ if scorci else ''}
+{NOTA_REGOLE}"""
 
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
@@ -1888,7 +1759,7 @@ def pagina_provincia(d, sigla, base, oggi=None, hub=None):
         'itemListElement': [
             {'@type': 'ListItem', 'position': i + 1, 'name': s['nome'],
              'url': base + '/spot/%s/' % s['slug']} for i, s in enumerate(sp)],
-    }, faq_ld(faq)]
+    }]
     return u, pagina(base, u, tit, desc, corpo, ld, briciole,
                      modificato=oggi.get('giorno') if migliore_oggi(sp, oggi)[0] else None)
 
@@ -1920,13 +1791,9 @@ def pagina_indice_provincia(d, base):
     corpo = f"""<span class="occhio acc">Emilia-Romagna</span>
 <h1>Dove pescare, provincia per provincia</h1>
 <div class="intro">{len(d['SPOT'])} spot in nove province, dal Trebbia al Marecchia e dal Po al
-  mare. Ogni elenco è ordinato per corso d'acqua, con le specie più diffuse della provincia e le
-  scorciatoie no kill, con i bambini e accessibili.</div>
-{cta('/', "Vedi l'indice di oggi, spot per spot")}
+  mare.</div>
 {righe(voci)}
-<p class="mini tenue" style="margin-top:26px;max-width:72ch">Le categorie delle acque, le zone e i
-  periodi di divieto li fissa la Regione, ma il calendario ittico della provincia può essere più
-  restrittivo: prima di partire, il <a href="/regole/">quadro delle regole</a>.</p>"""
+{cta('/', "Vedi l'indice di oggi, spot per spot")}"""
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
         'name': 'Province dell\'Emilia-Romagna', 'numberOfItems': len(voci),
@@ -1953,9 +1820,7 @@ def pagina_indice_acqua(d, base, gruppi, hub):
                      '%d spot · %s' % (len(v), elenco(prov))))
     corpo = f"""<span class="occhio acc">Emilia-Romagna</span>
 <h1>Dove pescare, fiume per fiume</h1>
-<div class="intro">I {n} corsi d'acqua con più di uno spot descritto, dal Po al Marecchia. Ogni
-  pagina raccoglie tutti i tratti di quel fiume, torrente o canale, con le specie più diffuse e
-  l'indice del giorno. Gli altri corsi d'acqua hanno un solo spot: si trovano
+<div class="intro">I {n} corsi d'acqua con più di uno spot. Gli altri sono
   <a href="/spot/">nell'elenco completo</a>.</div>
 {righe(voci)}"""
     ld = [briciola_ld(base, briciole), {
@@ -1981,10 +1846,9 @@ def pagina_indice_comune(d, base, gruppi, hub):
                      '%d spot · %s' % (len(v), d['PROVINCE'][v[0]['prov']])))
     corpo = f"""<span class="occhio acc">Emilia-Romagna</span>
 <h1>Dove pescare, comune per comune</h1>
-<div class="intro">I {n} comuni con più di uno spot descritto. Ogni pagina raccoglie gli spot di
-  quel comune, le acque che lo attraversano, le specie più diffuse e l'indice del giorno. I comuni
-  con un solo spot si trovano <a href="/spot/">nell'elenco completo</a> e
-  <a href="/provincia/">provincia per provincia</a>.</div>
+<div class="intro">I {n} comuni con più di uno spot. Gli altri sono
+  <a href="/spot/">nell'elenco completo</a> e <a href="/provincia/">provincia per
+  provincia</a>.</div>
 {righe(voci)}"""
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
@@ -2002,22 +1866,23 @@ def pagina_indice_spot(d, base):
                   'laghi, canali e mare, provincia per provincia, con accessi, specie e regole.'
                   % n, 158)
     briciole = [('/', 'Oggi'), (None, 'Spot')]
-    blocchi = []
+    blocchi, ancore = [], []
     for sig, nome in d['PROVINCE'].items():
         v = sorted((s for s in d['SPOT'] if s['prov'] == sig), key=lambda s: s['nome'])
         if not v:
             continue
+        ancore.append(('#' + slug(nome), nome))
         blocchi.append(
-            '<h2 class="sotto-tit"><a href="/provincia/%s/">%s</a> '
+            '<h2 class="sotto-tit" id="%s"><a href="/provincia/%s/">%s</a> '
             '<span class="tenue">%d spot</span></h2>%s'
-            % (slug(nome), e(nome), len(v), righe([
+            % (slug(nome), slug(nome), e(nome), len(v), righe([
                 ('/spot/%s/' % s['slug'], s['nome'],
                  '%s · %s' % (s['comune'], s['acqua'])) for s in v])))
     corpo = f"""<h1>Tutti gli spot</h1>
-<div class="intro">{len(d['SPOT'])} spot in Emilia-Romagna, divisi per <a
-  href="/provincia/">provincia</a>. Ogni scheda dice come arrivare, dove ci si ferma, cosa nuota
-  e cosa dice la legge. L'ordine del giorno, calcolato su portata e meteo, è
+<div class="intro">{len(d['SPOT'])} spot in Emilia-Romagna, per <a
+  href="/provincia/">provincia</a>. In ordine di giornata sono
   nell'<a href="/">indice di oggi</a>.</div>
+{salti(ancore)}
 {''.join(blocchi)}"""
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
@@ -2034,20 +1899,22 @@ def pagina_indice_specie(d, base):
     desc = ('Le specie di pesce delle acque dell\'Emilia-Romagna: misura minima, periodo di '
             'divieto, capi al giorno, esche e tecniche, con gli spot dove si trovano.')
     briciole = [('/', 'Oggi'), (None, 'Specie')]
-    blocchi = []
+    blocchi, ancore = [], []
     for gr in d['GRUPPI_SPECIE']:
         v = sorted((s for s in d['SPECIE'].values() if s['gruppo'] == gr),
                    key=lambda s: s['nome'])
         if not v:
             continue
-        blocchi.append('<h2 class="sotto-tit">%s</h2>%s' % (e(gr.capitalize()), righe([
+        ancore.append(('#' + slug(gr), gr.capitalize()))
+        blocchi.append('<h2 class="sotto-tit" id="%s">%s</h2>%s' % (slug(gr), e(gr.capitalize()), righe([
             ('/specie/%s/' % s['slug'], s['nome'],
              '%s · %s' % (s['sci'], ('misura minima %d cm' % s['misuraMin'])
                           if s.get('misuraMin') else 'nessuna misura minima'))
             for s in v])))
     corpo = f"""<h1>Le specie</h1>
-<div class="intro">{len(d['SPECIE'])} specie nelle acque della regione: cosa nuota dove, quando è
-  attiva, a che profondità sta, con cosa si insidia e cosa dice la legge.</div>
+<div class="intro">{len(d['SPECIE'])} specie nelle acque della regione: come si riconoscono,
+  misure, divieti, esche e dove si trovano.</div>
+{salti(ancore)}
 {''.join(blocchi)}"""
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'ItemList',
@@ -2092,7 +1959,7 @@ def pagina_regole(d, base):
             att = '<p class="att">%s</p>' % e(r['warn']) if r.get('warn') else ''
             voci.append('<div class="voce"><h3>%s</h3><div><p>%s</p>%s</div></div>'
                         % (e(r['t']), e(r['d']), att))
-        return '<h2>%s</h2><div class="voci">%s</div>' % (e(t), ''.join(voci))
+        return '<h2 id="%s">%s</h2><div class="voci">%s</div>' % (slug(t), e(t), ''.join(voci))
 
     voce = {x['t'].split(':')[0]: x['d'] for x in R['licenza']}
     chiusi = [sul(a['t'].split(':')[0]) for a in avvisi if a.get('spot')]
@@ -2136,28 +2003,30 @@ def pagina_regole(d, base):
                     % (e(f['u']), e(f['t'])) for f in R['fonti'])
 
     corpo = f"""<h1>Regolamento della pesca in Emilia-Romagna</h1>
-<div class="intro">Licenza, attrezzi, limiti di prelievo, zone delle acque, divieti in vigore e
-  sicurezza. Sintesi delle fonti regionali, con i link ai testi ufficiali.</div>
 <p class="nota" style="margin-top:18px">{e(R['aggiornato'])} Questa è una sintesi:
   <b>fa fede solo il testo ufficiale</b> del Regolamento regionale e del calendario ittico della
   tua provincia.</p>
-<h2>In breve</h2>
+{salti([('#in-breve', 'In breve'), ('#avvisi-in-vigore', 'Avvisi') if avvisi else None,
+        ('#licenze-e-permessi', 'Licenze'), ('#attrezzi-ammessi', 'Attrezzi'),
+        ('#limiti-di-prelievo', 'Limiti'), ('#misure', 'Misure minime'),
+        ('#zone', 'Zone'), ('#sicurezza', 'Sicurezza'), ('#fonti', 'Fonti')])}
+<h2 id="in-breve">In breve</h2>
 <div class="voci">{breve_html}</div>
-{gruppo('Avvisi in vigore', avvisi)}
+{gruppo('Avvisi in vigore', avvisi) if avvisi else ''}
 {gruppo('Licenze e permessi', R['licenza'])}
 {gruppo('Attrezzi ammessi', R['attrezzi'])}
 {gruppo('Limiti di prelievo', R['limiti'])}
-<h2>Misure minime e divieti, specie per specie</h2>
+<h2 id="misure">Misure minime e divieti, specie per specie</h2>
 <p class="mini tenue" style="max-width:60ch;margin-top:8px">Allegato 2 al Regolamento regionale
   1/2018, come modificato dal 1/2020. Le specie alloctone non hanno misure minime né divieti
   regionali.</p>
 <div class="scorre" style="margin-top:16px"><table class="dati">
   <thead><tr><th>Specie</th><th>Misura minima</th><th>Capi al giorno</th><th>Divieto</th></tr></thead>
   <tbody>{tab}</tbody></table></div>
-<h2>Zone delle acque</h2>
+<h2 id="zone">Zone delle acque</h2>
 <div class="voci">{zone}</div>
 {gruppo('Sicurezza', R['sicurezza'])}
-<h2>Fonti ufficiali</h2>
+<h2 id="fonti">Fonti ufficiali</h2>
 <ul class="fonti-elenco">{fonti}</ul>
 {cta('/spot/', 'Vedi tutti gli spot, provincia per provincia')}"""
 
@@ -2174,42 +2043,31 @@ def pagina_regole(d, base):
 # ---------------------------------------------------------------- metodo e privacy
 
 VOCI_METODO = [
-    ('Stagione', "Ogni specie ha una curva di attività mensile costruita sulla sua biologia e sui "
-     "periodi indicati dalla guida regionale, sfumata da un mese all'altro perché l'indice non "
-     "salti il primo del mese. Un cavedano a settembre e un cavedano a gennaio non sono lo stesso "
-     "pesce."),
-    ("Temperatura dell'acqua", "È il fattore che pesa di più, e nessuno la misura spot per spot. "
-     "La stimiamo con un modello a inerzia termica: l'acqua segue la media dell'aria degli ultimi "
-     "giorni, smorzata verso la temperatura media annua alla quota dello spot. Finestra e "
-     "smorzamento cambiano con l'ambiente: tre giorni per un torrente e per un canale, quattordici "
-     "per un lago o un bacino. Su fiumi e torrenti decide la quota: in pianura l'acqua segue l'aria "
-     "quasi per intero, in montagna resta fredda. I numeri sono tarati sulle misure di ARPAE, 829 "
-     "campioni del 2024-2025 fra fiumi, canali e invasi: l'errore medio è di circa 2 °C. È una "
-     "stima dichiarata, non una misura. Sul mare non stimiamo: usiamo la temperatura di superficie "
-     "e l'altezza dell'onda del servizio marino di Open-Meteo."),
-    ('Portata', "Dato reale: portata giornaliera in metri cubi al secondo dal modello idrologico "
-     "GloFAS, confrontata con la mediana delle settimane precedenti nello stesso punto. Un rialzo "
-     "del 15–40% accende barbi e siluri; oltre il 260% l'indice crolla e compare l'avviso di piena; "
-     "sotto il 45% è magra. Su laghi, cave, mare e canali di bonifica non viene usata. GloFAS "
-     "lavora su celle di cinque chilometri, e non sempre fa scorrere il fiume nella cella in cui "
-     "sta lo spot: in 72 punti di fiume su 149 leggiamo la cella accanto, quella in cui il fiume "
-     "c'è."),
+    ('Stagione', "Ogni specie ha una curva di attività mensile, costruita sulla sua biologia e "
+     "sulla guida regionale e sfumata da un mese all'altro."),
+    ("Temperatura dell'acqua", "È il fattore che pesa di più. Nessuno la misura spot per spot, "
+     "quindi è una stima. L'acqua segue la media dell'aria degli ultimi giorni (tre per un "
+     "torrente o un canale, quattordici per un lago), corretta per la quota. È tarata su 829 "
+     "misure ARPAE del 2024-2025, con un errore medio di circa 2 °C. Sul mare usiamo la "
+     "temperatura di superficie e l'altezza dell'onda di Open-Meteo."),
+    ('Portata', "Dato reale: la portata giornaliera del modello idrologico GloFAS, confrontata "
+     "con la mediana delle settimane precedenti nello stesso punto. Un rialzo del 15–40% accende "
+     "barbi e siluri; oltre il 260% l'indice crolla e compare l'avviso di piena; sotto il 45% è "
+     "magra. Su laghi, cave, mare e canali di bonifica non si usa."),
     ('Pioggia e torbidità', "Pioggia delle 72 ore precedenti, quella prevista e lo scarto di "
      "portata, per stimare quanto è velata l'acqua. Poi il confronto con la preferenza di ogni "
      "specie: il barbo la ama, il temolo la detesta."),
     ('Pressione, luce, luna', "La variazione barometrica sul giorno prima premia le specie che si "
      "attivano con la pressione in calo, ma un crollo oltre gli 8 hPa penalizza tutti. Il cielo "
      "coperto premia i crepuscolari. La luna conta solo per i predatori notturni."),
-    ('Divieti e presenza reale', "Una specie in divieto o protetta non viene esclusa: resta "
-     "pescabile in catch and release, ma pesa il 34% e la scheda lo dichiara. Lo stesso vale dove "
-     "il calendario ittico della provincia vieta di trattenerla, come il luccio e la tinca in sei "
-     "province su nove. Dove la guida regionale scrive «rari», la specie pesa il 42%. Le acque di "
-     "categoria D sono chiuse a ogni specie dalla prima domenica di ottobre all'ultima di marzo: in "
-     "quei mesi l'indice è zero e la scheda dice quando si riapre."),
+    ('Divieti e presenza reale', "Una specie in divieto, protetta o che la provincia vieta di "
+     "trattenere non viene esclusa: resta pescabile in catch and release, ma pesa il 34%. Dove la "
+     "guida regionale scrive «rari», pesa il 42%. Le acque di categoria D sono chiuse dalla prima "
+     "domenica di ottobre all'ultima di marzo: in quei mesi l'indice è zero."),
     ('La somma', "62% della specie migliore più 38% della media delle prime tre, poi i "
      "modificatori d'ambiente (piena, magra, temporali, vento, mare mosso, acqua fresca in "
-     "giornata torrida, stagione consigliata) e una compressione esponenziale su 100. Il 100 non "
-     "è raggiungibile: nessun giorno è perfetto."),
+     "giornata torrida, stagione consigliata) e una compressione su 100. Il 100 non è "
+     "raggiungibile: nessun giorno è perfetto."),
 ]
 
 NON_SA = [
@@ -2231,9 +2089,10 @@ def pagina_metodo(d, base):
     briciole = [('/', 'Oggi'), (None, 'Metodo')]
     voci = ''.join('<div class="voce"><h3>%s</h3><div><p>%s</p></div></div>' % (e(t), e(v))
                    for t, v in VOCI_METODO)
+    # La pagina diceva le stesse cose in piu' parole, e chiudeva con un capoverso
+    # su dove compare l'indice che a chi pesca non serve: resta il metodo.
     corpo = f"""<h1>Come nasce l'indice</h1>
-<div class="intro">Sei fattori misurabili, pesati e moltiplicati fra loro, specie per specie.
-  Qui c'è tutto, comprese le cose che il modello <em>non</em> sa.</div>
+<div class="intro">Sei fattori misurabili, pesati e moltiplicati fra loro, specie per specie.</div>
 <p class="nota" style="margin-top:18px">L'indice è una misura locale, non un voto. Dice come si
   presenta quel punto in quel giorno, non se è un bel posto.</p>
 <h2>I sei fattori</h2>
@@ -2241,32 +2100,19 @@ def pagina_metodo(d, base):
 <h2>Cosa il modello non sa</h2>
 <ul class="mini lista-limiti">{''.join('<li>%s</li>' % e(x) for x in NON_SA)}</ul>
 <h2>Le mappe</h2>
-<p class="mini" style="max-width:72ch;margin-top:12px">Nessun tile, nessuna libreria di mappe.
-  Confini, 68 corsi d'acqua, 95 specchi d'acqua, strade, sentieri e parcheggi sono stati scaricati
-  una volta sola da OpenStreetMap, semplificati e incorporati nel sito come percorsi SVG. Funziona
-  offline e non mostra il tuo indirizzo IP a nessun server di mappe.</p>
-<p class="mini" style="max-width:72ch;margin-top:12px">Ogni spot porta due punti. La
-  <b>coordinata della scheda</b> dice di che pezzo di fiume parlano il meteo e la portata: sta sul
-  corso d'acqua, e su un fiume largo cade in mezzo alla corrente. Il <b>punto di accesso</b>,
-  quello che aprono i tasti delle mappe, è dove una strada arriva alla sponda e ci si può
-  fermare. È calcolato sulla sponda disegnata e non sulla mezzeria, scartando i punti in acqua,
-  quelli sui ponti e quelli sulla riva opposta, e pesando briglie, guadi, scivoli, pennelli e
-  greti. I due punti possono distare qualche centinaio di metri: la cella della portata è larga
-  chilometri, il posto dove si tira è largo dieci metri. Dove la sponda non è disegnata in mappa,
-  la scheda lo dice.</p>
+<p class="mini" style="max-width:72ch;margin-top:12px">Confini, corsi d'acqua, strade e parcheggi
+  vengono da OpenStreetMap e sono incorporati nel sito, senza librerie e senza server di mappe.
+  Funziona offline e non mostra il tuo indirizzo IP a nessuno.</p>
+<p class="mini" style="max-width:72ch;margin-top:12px">Ogni spot ha due punti. La
+  <b>coordinata della scheda</b> sta sul corso d'acqua e dice di che tratto parlano meteo e
+  portata. Il <b>punto di accesso</b>, quello che aprono i tasti delle mappe, è dove una strada
+  arriva alla sponda e ci si può fermare. Possono distare qualche centinaio di metri. Dove la
+  sponda non è disegnata in mappa, la scheda lo dice.</p>
 <h2>Le previsioni</h2>
-<p class="mini" style="max-width:72ch;margin-top:12px">Le previsioni non le chiama il tuo browser:
-  le scarica un flusso automatico ogni due ore e finiscono in un file servito insieme alla pagina.
-  Prima schermata immediata, nessun limite di richieste da superare, e il tuo indirizzo IP non
-  arriva a nessun servizio esterno. Se quel file manca o ha più di nove ore, si torna a chiamare
-  Open-Meteo dal browser. Vedi la <a href="/privacy/">pagina privacy</a>.</p>
-<h2>Dove compare l'indice</h2>
-<p class="mini" style="max-width:72ch;margin-top:12px">In due posti, e viene dallo stesso calcolo.
-  Qui nell'applicazione si aggiorna mentre la usi, con i sette giorni e la mappa. Nella scheda di
-  ogni spot è scritto direttamente nella pagina al momento della pubblicazione, con accanto la data
-  e l'ora del rilevamento: una pagina statica non può ricalcolare niente da sola, quindi dice
-  quando è stata scritta invece di far finta di essere di adesso. Le due strade caricano lo stesso
-  motore e lo stesso file di previsioni: se i numeri non coincidessero, sarebbe un errore.</p>
+<p class="mini" style="max-width:72ch;margin-top:12px">Meteo e portata li scarica un flusso
+  automatico più volte al giorno e arrivano insieme alla pagina, quindi il tuo browser non chiama
+  nessun servizio esterno. Se quel file manca o ha più di nove ore, il browser chiede i dati a
+  Open-Meteo. Il resto è nella <a href="/privacy/">pagina privacy</a>.</p>
 {cta('/', "Vedi l'indice di oggi")}"""
     ld = [briciola_ld(base, briciole), {
         '@context': 'https://schema.org', '@type': 'Article',
@@ -2318,7 +2164,7 @@ def pagina_privacy(d, base):
     visita. Serve a sapere quali spot la gente cerca e quali pagine non vale la pena scrivere. Un
     blocco pubblicità lo ferma e il sito funziona identico.</p></div></div>
   <div class="voce"><h3>Le previsioni</h3><div><p>Meteo e portata arrivano da un file preparato
-    a monte e servito insieme alla pagina, aggiornato ogni quattro ore. Il tuo browser legge quel
+    a monte e servito insieme alla pagina, aggiornato più volte al giorno. Il tuo browser legge quel
     file e non parla con nessun servizio esterno: il tuo indirizzo IP non esce di qui. Sotto la
     data compare l'ora del rilevamento.</p></div></div>
   <div class="voce"><h3>La riserva</h3><div><p>Se quel file manca o ha più di nove ore (per

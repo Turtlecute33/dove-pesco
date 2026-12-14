@@ -120,6 +120,43 @@ solo: si aggiunge uno spot a `data-spots-*.js` e la sua pagina compare al deploy
 successivo. Se il sito non sta alla radice del dominio (per esempio
 `<utente>.github.io/<repo>/`), i link interni prendono da soli il prefisso giusto.
 
+### Una cosa detta una volta
+
+Ogni pagina diceva gli stessi fatti due o tre volte: un capoverso d'apertura che ripeteva
+titolo, comune e specie, le «domande frequenti» che riscrivevano le sezioni sopra, e tre
+note di chiusura diverse per dire «controlla le regole». A dicembre 2026 sono stati tolti.
+In 90 giorni le ricerche in forma di domanda («che pesci ci sono», «serve la licenza»,
+«misura minima») avevano portato **1** clic su 151, e ogni risposta stava già nella
+pagina. Sul telefono la scheda di uno spot è passata da 5.836 a 4.458 px di altezza senza
+perdere un fatto. Titoli, descrizioni, `h1`, collegamenti interni e dati strutturati sono
+gli stessi; resta `FAQPage` solo su `/regole/`, dove le domande di «In breve» sono la
+risposta alle ricerche sulla licenza.
+
+Le regole per chi aggiunge una sezione:
+
+- un fatto sta in un posto solo della pagina; se serve altrove, ci va un collegamento
+- niente frasi che descrivono la pagina («per ognuno: come arrivare, i punti di accesso…»)
+- l'indice del giorno nella scheda usa le stesse piastrelle della risposta del giorno
+- una pagina più alta di una decina di schermi porta in cima i salti alle sezioni
+  (`salti()` nel generatore, `saltiHTML()` nell'applicazione)
+- le voci dal valore corto usano `.voci.corte`: sul telefono restano su una riga
+
+### Movimento
+
+Poco, e solo dove dice qualcosa. Sta tutto in fondo a `style.css`, sotto «MOVIMENTO»:
+
+- da una pagina all'altra il contenuto sfuma e la testata resta ferma (`@view-transition`,
+  solo CSS)
+- nell'applicazione Specie, Regole e Metodo entrano invece di comparire
+- i pieghevoli si aprono scorrendo (`interpolate-size` e `::details-content`)
+- nelle schede delle specie i mesi crescono mentre la striscia entra nello schermo: il
+  movimento segue lo scorrimento, non un orologio
+
+Niente si muove da solo mentre si legge. Si animano solo `opacity`, `transform` e l'altezza
+dei pieghevoli, quindi l'impaginato non salta. Tutto sta dentro
+`prefers-reduced-motion: no-preference`, e dove il browser non conosce una di queste regole
+la pagina si comporta come prima.
+
 ## Le due mappe
 
 Nessuna libreria di mappe e nessun server di tile. La geometria è stata scaricata una

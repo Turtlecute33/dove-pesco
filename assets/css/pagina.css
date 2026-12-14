@@ -86,6 +86,24 @@ main.sez h2.sotto-tit{ font-size:clamp(1.2rem,2vw,1.45rem) }
 .oggi em{ font-style:normal; font-size:.95rem; color:var(--ink-2) }
 .oggi em a{ color:var(--acc); font-weight:600 }
 
+/* le piastrelle dell'indice nella scheda di uno spot: le stesse della risposta
+   del giorno, ma qui poggiano sul fondo della pagina e non dentro una scheda,
+   quindi salgono di un gradino di luce */
+.oggi-fatti{ margin-top:16px; max-width:760px }
+.oggi-fatti .fatto{ background:var(--carta); box-shadow:var(--sh-1), var(--bordo-luce) }
+.oggi-fatti .fatto.acc{ background:var(--acc-bg) }
+.oggi-fatti .fatto b.corto{ font-size:clamp(1.12rem,2.2vw,1.45rem); line-height:1.3 }
+.oggi-fatti + .att{ margin-top:14px }
+
+/* Voci dal valore corto (misura minima, capi al giorno, profondita'): sul
+   telefono restano su una riga, etichetta a sinistra e valore a destra,
+   invece di impilarsi. Sette voci stanno in mezzo schermo invece di uno e mezzo. */
+@media (max-width:760px){
+  .voci.corte .voce{ grid-template-columns:minmax(0,8.6em) minmax(0,1fr); gap:4px 14px;
+    padding:13px 0; align-items:baseline }
+  .voci.corte .voce h3{ font-size:.9rem }
+}
+
 /* l'attivita' di una specie nei dodici mesi: una striscia, non una tabella */
 .calendario{
   list-style:none; margin:18px 0 0; padding:0;
@@ -106,6 +124,23 @@ main.sez h2.sotto-tit{ font-size:clamp(1.2rem,2vw,1.45rem) }
   .calendario .asta{ height:52px }
   .calendario s{ display:none }
 }
+
+/* I mesi crescono mentre la striscia entra nello schermo: il movimento segue
+   lo scorrimento, non un orologio, quindi sta fermo quando ci si ferma. Dove
+   il browser non lo sa fare le aste sono gia' alte. */
+@media (prefers-reduced-motion:no-preference){
+  /* La linea del tempo e' della striscia intera e ha un nome: ogni asta sta in
+     un riquadro con overflow:hidden, che per view() sarebbe il contenitore di
+     scorrimento piu' vicino, e li' dentro l'asta e' sempre tutta in vista. */
+  @supports (view-timeline:--mesi block){
+    .calendario{ view-timeline:--mesi block }
+    .calendario i{
+      transform-origin:50% 100%; animation:cresce linear both;
+      animation-timeline:--mesi; animation-range:entry 0% cover 34%;
+    }
+  }
+}
+@keyframes cresce{ from{ transform:scaleY(0) } }
 
 /* la data del contenuto, in fondo alla pagina */
 .firma{ margin:clamp(30px,4vw,42px) 0 0; padding-top:14px; border-top:1px solid var(--linea) }

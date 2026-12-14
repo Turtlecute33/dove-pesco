@@ -52,9 +52,8 @@
       <h1 class="titolo-oggi">Dove pescare oggi in Emilia-Romagna</h1>
       <!-- Una riga sola, scritta qui e non generata: dice cosa fa il sito a chi
            arriva la prima volta, prima ancora che gli script partano. -->
-      <p class="spiega">Ogni mattina do un voto da 0 a 100 a 225 spot della regione:
-        portata del fiume, temperatura dell'acqua, meteo, luna e stagione delle specie.
-        <b>Qui sotto quello che oggi promette di più.</b></p>
+      <p class="spiega">Ogni mattina un indice da 0 a 100 per 225 spot: portata,
+        temperatura dell'acqua, meteo e stagione delle specie.</p>
       <!-- Vuote: le scrive render(), e finche' sono vuote il foglio di stile le
            tiene fuori dalla pagina invece di mostrare tre pastiglie senza testo. -->
       <div class="data-riga">
@@ -115,8 +114,6 @@
 <section class="sez" data-v="specie" hidden>
   <div class="col">
     <h2 class="titolone">Le specie</h2>
-    <p class="intro">Cosa nuota nelle acque della regione, quando è attivo, a che profondità sta,
-      con cosa si insidia e cosa dice la legge.</p>
     <div id="specie-corpo"></div>
   </div>
 </section>
@@ -125,8 +122,6 @@
 <section class="sez" data-v="regole" hidden>
   <div class="col">
     <h2 class="titolone">Le regole</h2>
-    <p class="intro">Licenze, attrezzi, limiti di prelievo, zone delle acque, divieti in vigore e
-      sicurezza. Sintesi delle fonti regionali, con i link ai testi ufficiali.</p>
     <div id="regole-corpo"></div>
   </div>
 </section>
@@ -135,88 +130,46 @@
 <section class="sez" data-v="metodo" hidden>
   <div class="col">
     <h2 class="titolone">Come nasce l'indice</h2>
-    <p class="intro">Sei fattori misurabili, pesati e moltiplicati fra loro, specie per specie.
-      Qui c'è tutto, comprese le cose che il modello <em>non</em> sa.</p>
+    <p class="intro">Sei fattori misurabili, pesati e moltiplicati fra loro, specie per specie.</p>
 
     <p class="nota">L'indice è una misura locale, non un voto. Dice come si presenta
       quel punto in quel giorno, non se è un bel posto.</p>
 
     <div class="voci">
       <div class="voce"><h3>Stagione</h3><div>
-        <p>Ogni specie ha una curva di attività mensile costruita sulla sua biologia e sui periodi
-        indicati dalla guida regionale, sfumata da un mese all'altro perché l'indice non salti il
-        primo del mese. Un cavedano a settembre e un cavedano a gennaio non sono lo stesso
-        pesce.</p></div></div>
+        <p>Ogni specie ha una curva di attività mensile, costruita sulla sua biologia e sulla guida regionale e sfumata da un mese all'altro.</p></div></div>
 
       <div class="voce"><h3>Temperatura dell'acqua</h3><div>
-        <p>È il fattore che pesa di più, e nessuno la misura spot per spot. La stimiamo con un
-        modello a inerzia termica: l'acqua segue la media dell'aria degli ultimi giorni, smorzata
-        verso la temperatura media annua alla quota dello spot, che è, in pratica, la temperatura
-        di falda.</p>
-        <p>Finestra e smorzamento cambiano con l'ambiente: tre giorni per un torrente e per un
-        canale, quattordici per un lago o un bacino. Su fiumi e torrenti decide la quota: in
-        pianura l'acqua segue l'aria quasi per intero, in montagna resta fredda, e il rio Ospitale
-        non arriva a 28 °C nemmeno ad agosto. I numeri sono tarati sulle misure di ARPAE, 829
-        campioni del 2024-2025 fra fiumi, canali e invasi: l'errore medio è di circa 2 °C.
-        <b>È una stima dichiarata, non una misura.</b></p>
-        <p>Sul mare non stimiamo: usiamo la temperatura di superficie e l'altezza dell'onda del
-        servizio marino di Open-Meteo.</p></div></div>
+        <p>È il fattore che pesa di più. Nessuno la misura spot per spot, quindi è una stima. L'acqua segue la media dell'aria degli ultimi giorni (tre per un torrente o un canale, quattordici per un lago), corretta per la quota. È tarata su 829 misure ARPAE del 2024-2025, con un errore medio di circa 2 °C. Sul mare usiamo la temperatura di superficie e l'altezza dell'onda di Open-Meteo.</p></div></div>
 
       <div class="voce"><h3>Portata</h3><div>
-        <p>Dato reale: portata giornaliera in metri cubi al secondo dal modello idrologico GloFAS,
-        confrontata con la mediana delle settimane precedenti nello stesso punto. Un rialzo del
-        15–40% è la condizione che accende barbi e siluri; oltre il 260% l'indice crolla e compare
-        l'avviso di piena; sotto il 45% è magra.</p>
-        <p>Su laghi, cave, mare e canali di bonifica non viene usata. GloFAS lavora su celle di
-        cinque chilometri, e non sempre fa scorrere il fiume nella cella in cui sta lo spot: in 72
-        punti di fiume su 149 leggiamo la cella accanto, quella in cui il fiume c'è. Vicino a una
-        confluenza il valore assoluto può riferirsi a un ramo diverso, per questo mostriamo sempre
-        lo scarto sulla mediana e i m³/s solo quando sono coerenti.</p></div></div>
+        <p>Dato reale: la portata giornaliera del modello idrologico GloFAS, confrontata con la mediana delle settimane precedenti nello stesso punto. Un rialzo del 15–40% accende barbi e siluri; oltre il 260% l'indice crolla e compare l'avviso di piena; sotto il 45% è magra. Su laghi, cave, mare e canali di bonifica non si usa.</p></div></div>
 
       <div class="voce"><h3>Pioggia e torbidità</h3><div>
-        <p>Pioggia delle 72 ore precedenti, quella prevista e lo scarto di portata, per stimare
-        quanto è velata l'acqua. Poi il confronto con la preferenza di ogni specie: il barbo la ama,
-        il temolo la detesta.</p></div></div>
+        <p>Pioggia delle 72 ore precedenti, quella prevista e lo scarto di portata, per stimare quanto è velata l'acqua. Poi il confronto con la preferenza di ogni specie: il barbo la ama, il temolo la detesta.</p></div></div>
 
       <div class="voce"><h3>Pressione, luce, luna</h3><div>
-        <p>La variazione barometrica sul giorno prima premia le specie che si attivano con la
-        pressione in calo, ma un crollo oltre gli 8 hPa penalizza tutti. Il cielo coperto premia i
-        crepuscolari. La luna conta solo per i predatori notturni.</p></div></div>
+        <p>La variazione barometrica sul giorno prima premia le specie che si attivano con la pressione in calo, ma un crollo oltre gli 8 hPa penalizza tutti. Il cielo coperto premia i crepuscolari. La luna conta solo per i predatori notturni.</p></div></div>
 
       <div class="voce"><h3>Divieti e presenza reale</h3><div>
-        <p>Una specie in divieto o protetta non viene esclusa: resta pescabile in catch and
-        release, ma pesa il 34% e la scheda lo dichiara. Lo stesso vale dove il calendario ittico
-        della provincia vieta di trattenerla, come il luccio e la tinca in sei province su nove.
-        Dove la guida regionale scrive «rari», la specie pesa il 42%.</p>
-        <p>Le acque di categoria D sono chiuse a ogni specie dalla prima domenica di ottobre
-        all'ultima di marzo: in quei mesi l'indice è zero e la scheda dice quando si riapre.</p></div></div>
+        <p>Una specie in divieto, protetta o che la provincia vieta di trattenere non viene esclusa: resta pescabile in catch and release, ma pesa il 34%. Dove la guida regionale scrive «rari», pesa il 42%. Le acque di categoria D sono chiuse dalla prima domenica di ottobre all'ultima di marzo: in quei mesi l'indice è zero.</p></div></div>
 
       <div class="voce"><h3>La somma</h3><div>
-        <p>62% della specie migliore più 38% della media delle prime tre, poi i modificatori
-        d'ambiente (piena, magra, temporali, vento, mare mosso, acqua fresca in giornata torrida,
-        stagione consigliata) e una compressione esponenziale su 100. <b>Il 100 non è
-        raggiungibile</b>: nessun giorno è perfetto.</p></div></div>
+        <p>62% della specie migliore più 38% della media delle prime tre, poi i modificatori d'ambiente (piena, magra, temporali, vento, mare mosso, acqua fresca in giornata torrida, stagione consigliata) e una compressione su 100. Il 100 non è raggiungibile: nessun giorno è perfetto.</p></div></div>
     </div>
 
     <details class="pieghe" style="margin-top:34px">
       <summary>Le mappe: come sono fatte</summary>
       <div class="dentro">
-        <p class="mini">Nessun tile, nessuna libreria di mappe. Confini, 68 corsi d'acqua reali,
-        95 specchi d'acqua, strade, sentieri e parcheggi sono stati scaricati una volta sola da
-        OpenStreetMap, semplificati e incorporati nel sito come percorsi SVG. Funziona offline e
-        non mostra il tuo indirizzo IP a nessun server di mappe.</p>
-        <p class="mini" style="margin-top:10px">Ogni spot porta due punti, e non sono lo stesso.
-        La <b>coordinata della scheda</b> dice di che pezzo di fiume parlano il meteo e la
-        portata: sta sul corso d'acqua, e su un fiume largo cade in mezzo alla corrente. Il
-        <b>punto di accesso</b>, il segno pieno sulla carta che aprono i tasti
-        OpenStreetMap, Google Maps e Naviga, è dove una strada arriva alla sponda e ci si può
-        fermare. I due possono distare qualche centinaio di metri: la cella della portata è larga
-        chilometri, il posto dove si tira è largo dieci metri.</p>
-        <p class="mini" style="margin-top:10px">Il punto di accesso è calcolato sulla sponda
-        disegnata, non sulla mezzeria, scartando i punti in acqua e quelli sulla riva opposta e
-        penalizzando quelli sui ponti. Vale di più dove c'è una briglia, un guado, uno scivolo, un pennello o
-        un greto. Dove la sponda non è disegnata in mappa la scheda lo dice, invece di far finta
-        di saperlo.</p>
+        <p class="mini">Confini, corsi d'acqua, strade e parcheggi vengono da OpenStreetMap e
+        sono incorporati nel sito, senza librerie e senza server di mappe. Funziona offline e
+        non mostra il tuo indirizzo IP a nessuno.</p>
+        <p class="mini" style="margin-top:10px">Ogni spot ha due punti. La <b>coordinata della
+        scheda</b> sta sul corso d'acqua e dice di che tratto parlano meteo e portata. Il
+        <b>punto di accesso</b>, il segno pieno sulla carta che aprono i tasti OpenStreetMap,
+        Google Maps e Naviga, è dove una strada arriva alla sponda e ci si può fermare. Possono
+        distare qualche centinaio di metri. Dove la sponda non è disegnata in mappa, la scheda
+        lo dice.</p>
       </div>
     </details>
 
@@ -235,16 +188,11 @@
       <summary>Privacy e dati</summary>
       <div class="dentro">
         <p class="mini">Nessun account, nessun cookie, nessun profilo, nessuna pubblicità. C'è
-        un solo conteggio delle visite, anonimo e ospitato su questo stesso dominio: cosa manda e
-        cosa no sta scritto per intero nella <a href="privacy/">pagina privacy</a>. I caratteri
-        sono serviti dalla cartella del sito. Meteo e portata arrivano da un file preparato a monte
-        e servito insieme alla pagina, aggiornato ogni quattro ore: per le previsioni il tuo
-        browser non parla con nessun servizio esterno. La tua posizione non viene mai
-        richiesta.</p>
-        <p class="mini" style="margin-top:10px">Se quel file manca o ha più di nove ore (per
-        esempio aprendo il sito da una cartella, senza server) si torna a chiamare Open-Meteo
-        direttamente dal browser, a poche richieste per volta e con i dati tenuti in cache 45
-        minuti. Anche in quel caso l'unica destinazione è Open-Meteo.</p>
+        un solo conteggio delle visite, anonimo e ospitato su questo dominio. Meteo e portata
+        arrivano insieme alla pagina, aggiornati più volte al giorno. Il tuo browser non chiama
+        nessun servizio esterno, salvo Open-Meteo quando quel file manca o ha più di nove ore.
+        La tua posizione non viene mai richiesta. Il resto è nella
+        <a href="privacy/">pagina privacy</a>.</p>
         <p class="mini" style="margin-top:10px">Le schede degli spot derivano da
         <b>«Itinerari di pesca sportiva in Emilia-Romagna»</b> della Regione Emilia-Romagna,
         espansa per località. Misure minime, divieti e limiti dall'Allegato 2 del Regolamento
@@ -280,8 +228,6 @@
     <div class="piede-g">
       <div>
         <span class="occhio">Dove Pescare</span>
-        <p class="mini tenue" style="margin-top:9px">225 spot in Emilia-Romagna, ordinati ogni
-          mattina sui dati del giorno. Dati aperti, licenze in chiaro.</p>
         <!-- Link relativi: l'applicazione funziona anche aperta con un doppio
              clic, e in sottocartella su GitHub Pages. -->
         <ul>
@@ -310,9 +256,9 @@
         </ul>
       </div>
     </div>
-    <p class="fine">Strumento di orientamento, non un'autorizzazione. Fa fede solo il Regolamento
-      regionale vigente e il calendario ittico della provincia. Rispetta misure minime, periodi di
-      divieto e cartellonistica in loco. Cartografia © OpenStreetMap contributors, ODbL.</p>
+    <p class="fine">Strumento di orientamento, non un'autorizzazione. Fanno fede il Regolamento
+      regionale, il calendario ittico della provincia e i cartelli sul posto.
+      Cartografia © OpenStreetMap contributors, ODbL.</p>
    </div>
   </div>
 </footer>

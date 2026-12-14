@@ -59,6 +59,10 @@ const APP = (() => {
       if (scelto) scelto = null;
       vai(h || 'oggi', false, false);
     }
+    /* Una scheda è sempre più alta dello schermo: se si arriva dritti su uno
+       spot il riquadro lo occupa da subito, così quando la scheda lo riempie
+       la mappa è già sotto il bordo e non scivola sotto gli occhi. */
+    $('#risposta').classList.toggle('alta', !!scelto);
     if (dati) render();
   }
 
@@ -196,6 +200,7 @@ const APP = (() => {
     const v = scelto ? lista.find(x => x.spot.id === scelto) : null;
     const box = $('#risposta');
     box.innerHTML = parzialeHTML() + (v ? schedaHTML(v) : rispostaHTML(lista[0]));
+    box.classList.toggle('alta', !!v);
     box.classList.remove('entra'); void box.offsetWidth; box.classList.add('entra');
     collegaRisposta();
 
@@ -762,16 +767,30 @@ const APP = (() => {
     return m.map((v, i) => [v, i]).filter(x => x[0] >= max * .85).map(x => MESI[x[1]]).join(', ') || '–';
   };
 
+  /* I salti in cima a una sezione lunga: pastiglie che portano a un titolo
+     della stessa sezione. Sono bottoni e non link, perché qui l'ancora
+     dell'indirizzo è già il nome della sezione. */
+  const saltiHTML = (voci) => `<nav class="salti" aria-label="In questa sezione">${
+    voci.map(([id, t]) => `<button type="button" data-salta="${id}">${esc(t)}</button>`).join('')}</nav>`;
+  const collegaSalti = (r) => $$('[data-salta]', r).forEach(b => b.onclick = () => {
+    const el = document.getElementById(b.dataset.salta);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   /* ======================================================= specie */
   function montaSpecie() {
     const voci = Object.entries(SPECIE).sort((a, b) => {
       const g = GRUPPI_SPECIE.indexOf(a[1].gruppo) - GRUPPI_SPECIE.indexOf(b[1].gruppo);
       return g !== 0 ? g : a[1].nome.localeCompare(b[1].nome, 'it');
     });
-    $('#specie-corpo').innerHTML = GRUPPI_SPECIE.map(gr => {
+    /* Quarantadue schede intere, sul telefono, erano sessanta schermi. In
+       vista restano il disegno, il nome e le tre regole; quando e con cosa si
+       pesca sta dietro un tocco, e i gruppi si raggiungono dai salti in cima. */
+    const pieni = GRUPPI_SPECIE.filter(gr => voci.some(x => x[1].gruppo === gr));
+    $('#specie-corpo').innerHTML = saltiHTML(pieni.map((gr, i) => ['sp-g' + i, cap(gr)])) +
+    pieni.map((gr, i) => {
       const it = voci.filter(x => x[1].gruppo === gr);
-      if (!it.length) return '';
-      return `<h2 style="margin:clamp(32px,4vw,48px) 0 0">${esc(cap(gr))}</h2>
+      return `<h2 id="sp-g${i}" style="margin:clamp(32px,4vw,48px) 0 0">${esc(cap(gr))}</h2>
       <div class="griglia">${it.map(x => {
         const id = x[0], s = x[1];
         const q = SPOT.filter(y => (y.specie || []).indexOf(id) >= 0).length;
@@ -789,21 +808,32 @@ const APP = (() => {
             <dt>al giorno</dt><dd>${s.limiteGiorno === 0 ? 'pesca vietata'
               : (s.limiteGiorno ? s.limiteGiorno + (s.limiteGiorno === 1 ? ' capo' : ' capi') : '–')}</dd>
             <dt>divieto</dt><dd>${esc(s.divietoTesto)}</dd>
-            <dt>acqua</dt><dd>${s.tOpt[0]}–${s.tOpt[1]} °C</dd>
-            <dt>ore</dt><dd>${esc(ore(s.luce))}</dd>
-            <dt>punta</dt><dd>${esc(mesiPunta(s.mesi))}</dd>
-            ${s.esche.length ? `<dt>esche</dt><dd>${esc(s.esche.join(', '))}</dd>` : ''}
           </dl>
-          ${s.dritte ? `<p class="cons">${esc(s.dritte)}</p>` : ''}
+          <details class="pieghe">
+            <summary>Quando e con cosa</summary>
+            <div class="dentro"><dl>
+              <dt>acqua</dt><dd>${s.tOpt[0]}–${s.tOpt[1]} °C</dd>
+              <dt>ore</dt><dd>${esc(ore(s.luce))}</dd>
+              <dt>punta</dt><dd>${esc(mesiPunta(s.mesi))}</dd>
+              ${s.esche.length ? `<dt>esche</dt><dd>${esc(s.esche.join(', '))}</dd>` : ''}
+            </dl>
+            ${s.dritte ? `<p class="cons">${esc(s.dritte)}</p>` : ''}</div>
+          </details>
         </div>`;
       }).join('')}</div>`;
     }).join('');
+    collegaSalti($('#specie-corpo'));
   }
 
   /* ======================================================= regole */
   function montaRegole() {
     const R = REGOLE;
-    const grup = (t, v) => `<h2 style="margin:clamp(34px,4vw,48px) 0 0">${esc(t)}</h2>
+    const ancore = [];
+    const tit = (t, corto) => {
+      ancore.push(['rg-' + ancore.length, corto || t]);
+      return `<h2 id="rg-${ancore.length - 1}" style="margin:clamp(34px,4vw,48px) 0 0">${esc(t)}</h2>`;
+    };
+    const grup = (t, v, corto) => `${tit(t, corto)}
       <div class="voci">${v.map(r => `<div class="voce"><h3>${esc(r.t)}</h3>
         <div><p>${esc(r.d)}</p>${r.warn ? `<p class="att">${esc(r.warn)}</p>` : ''}</div></div>`).join('')}</div>`;
 
@@ -814,21 +844,23 @@ const APP = (() => {
         <td class="num" data-eti="Al giorno">${s.limiteGiorno === 0 ? 'vietata' : (s.limiteGiorno || '–')}</td>
         <td data-eti="Divieto">${esc(s.divietoTesto)}</td></tr>`; }).join('');
 
-    $('#regole-corpo').innerHTML = `
+    const avvisi = R.avvisi.filter(a => !a.al || a.al >= iso(new Date()));
+    const corpo = `
       <div class="avviso" style="margin-top:22px">${seg('info')}<div>${esc(R.aggiornato)}
         Questa è una sintesi: <b>fa fede solo il testo ufficiale</b> del Regolamento regionale e del
         calendario ittico della tua provincia.</div></div>
-      ${grup('Avvisi in vigore', R.avvisi.filter(a => !a.al || a.al >= iso(new Date())))}
-      ${grup('Licenze e permessi', R.licenza)}
-      ${grup('Attrezzi ammessi', R.attrezzi)}
-      ${grup('Limiti di prelievo', R.limiti)}
-      <h2 style="margin:clamp(34px,4vw,48px) 0 0">Misure minime e divieti</h2>
+      <!--salti-->
+      ${avvisi.length ? grup('Avvisi in vigore', avvisi, 'Avvisi') : ''}
+      ${grup('Licenze e permessi', R.licenza, 'Licenze')}
+      ${grup('Attrezzi ammessi', R.attrezzi, 'Attrezzi')}
+      ${grup('Limiti di prelievo', R.limiti, 'Limiti')}
+      ${tit('Misure minime e divieti', 'Misure minime')}
       <p class="mini tenue" style="max-width:60ch;margin-top:8px">Allegato 2 al Regolamento regionale
         1/2018, come modificato dal 1/2020. Le specie alloctone non hanno misure minime né divieti regionali.</p>
       <div class="scorre" style="margin-top:16px"><table class="dati">
         <thead><tr><th>Specie</th><th>Misura minima</th><th>Capi al giorno</th><th>Divieto</th></tr></thead>
         <tbody>${tab}</tbody></table></div>
-      <h2 style="margin:clamp(34px,4vw,48px) 0 0">Zone delle acque</h2>
+      ${tit('Zone delle acque', 'Zone')}
       <div class="voci">
         ${Object.entries(CATEGORIE).map(x => `<div class="voce"><h3>${esc(x[1].nome)}</h3>
           <div><p>${esc(x[1].desc)}</p></div></div>`).join('')}
@@ -836,10 +868,12 @@ const APP = (() => {
           <div><p>${esc(z.d)}</p></div></div>`).join('')}
       </div>
       ${grup('Sicurezza', R.sicurezza)}
-      <h2 style="margin:clamp(34px,4vw,48px) 0 0">Fonti</h2>
+      ${tit('Fonti')}
       <div class="voci">${R.fonti.map(f => `<div class="voce">
         <h3><a href="${esc(f.u)}" target="_blank" rel="noopener noreferrer">${esc(f.t)}</a></h3><div></div>
       </div>`).join('')}</div>`;
+    $('#regole-corpo').innerHTML = corpo.replace('<!--salti-->', saltiHTML(ancore));
+    collegaSalti($('#regole-corpo'));
   }
 
   return { init, vai, ricarica: () => carica(true), apri };
